@@ -20,6 +20,17 @@ namespace NoRainbowAfter.AI
         public const float ChaseSpeed = 2.45f;
         public const float PatrolSpeed = 2.15f;
 
+        [Header("Monster speed")]
+        [SerializeField, Min(0f)] private float chaseSpeed = ChaseSpeed;
+        [SerializeField, Min(0f)] private float patrolSpeed = PatrolSpeed;
+
+        [Header("Monster proximity audio")]
+        [SerializeField, Min(0.3f)] private float strideLength = 1.15f;
+        [SerializeField, Min(0.5f)] private float minAudioDistance = 2.5f;
+        [SerializeField, Min(2.0f)] private float maxAudioDistance = 22.0f;
+        [SerializeField, Range(0f, 1f)] private float maxFootstepVolume = 1.0f;
+        [SerializeField, Range(0f, 1f)] private float maxWhisperVolume = 0.8f;
+
         private FirstPersonPlayer player;
         private FirstPersonMotor motor;
         private ChapterDirector director;
@@ -37,6 +48,11 @@ namespace NoRainbowAfter.AI
         private Text faintTimerLabel;
         private AudioSource chaseAudio;
         private AudioClip chaseClip;
+        private AudioSource footstepSource;
+        private AudioSource whisperSource;
+        private AudioClip stepClip;
+        private AudioClip whisperClip;
+        private float stepDistanceAccum;
         private bool transitioning;
 
         public bool IsActive { get; private set; }
@@ -136,6 +152,7 @@ namespace NoRainbowAfter.AI
             ResolvedChoice = FinalChoice.None;
             patrolIndex = 0;
             patrolWaitTimer = 0f;
+            stepDistanceAccum = 0f;
 
             SpawnMonster();
             BuildTimerUi();
@@ -162,6 +179,11 @@ namespace NoRainbowAfter.AI
             {
                 if (paused && chaseAudio.isPlaying) chaseAudio.Pause();
                 else if (!paused && !chaseAudio.isPlaying) chaseAudio.UnPause();
+            }
+            if (whisperSource != null && whisperClip != null)
+            {
+                if (paused && whisperSource.isPlaying) whisperSource.Pause();
+                else if (!paused && !whisperSource.isPlaying) whisperSource.UnPause();
             }
             if (paused) return;
 
@@ -203,11 +225,11 @@ namespace NoRainbowAfter.AI
             }
 
             Vector3 targetPos = playerPos;
-            float speed = ChaseSpeed;
+            float speed = chaseSpeed;
 
             if (hiding)
             {
-                speed = PatrolSpeed;
+                speed = patrolSpeed;
                 if (arena != null && arena.PatrolWaypoints != null && arena.PatrolWaypoints.Length > 0)
                 {
                     Transform wp = arena.PatrolWaypoints[patrolIndex % arena.PatrolWaypoints.Length];
@@ -251,14 +273,19 @@ namespace NoRainbowAfter.AI
                 monsterVerticalVelocity = -2f;
             monsterVerticalVelocity += -20f * dt;
 
+            Vector3 beforeMove = monsterObject.transform.position;
             monsterController.Move((moveStep + Vector3.up * monsterVerticalVelocity) * dt);
+            Vector3 actualMoved = monsterObject.transform.position - beforeMove;
+            actualMoved.y = 0f;
+
+            UpdateProximityAudio(actualMoved.magnitude, dt);
 
             if (monsterVisual != null)
             {
                 monsterVisual.TickVisual(
                     ShadowEncounterState.Pursue,
                     dt,
-                    Mathf.Clamp01(moveStep.magnitude / ChaseSpeed),
+                    Mathf.Clamp01(moveStep.magnitude / Mathf.Max(0.1f, chaseSpeed)),
                     0f,
                     motor.transform,
                     hiding);
@@ -271,6 +298,33 @@ namespace NoRainbowAfter.AI
                 float proximity = 1f - Mathf.InverseLerp(2f, 24f, d);
                 chaseAudio.volume = Mathf.Lerp(0.10f, 0.36f, proximity);
                 chaseAudio.pitch = Mathf.Lerp(0.88f, 1.24f, proximity);
+            }
+        }
+
+        private void UpdateProximityAudio(float movedDistance, float dt)
+        {
+            if (monsterObject == null || motor == null) return;
+
+            float dist = Vector3.Distance(
+                new Vector3(monsterObject.transform.position.x, 0f, monsterObject.transform.position.z),
+                new Vector3(motor.transform.position.x, 0f, motor.transform.position.z));
+            float proximity = 1f - Mathf.InverseLerp(minAudioDistance, maxAudioDistance, dist);
+
+            if (whisperSource != null && whisperClip != null)
+            {
+                if (!whisperSource.isPlaying) whisperSource.Play();
+                whisperSource.volume = Mathf.Lerp(0.03f, maxWhisperVolume, proximity);
+            }
+
+            if (footstepSource != null && stepClip != null && movedDistance > 0.0005f)
+            {
+                stepDistanceAccum += movedDistance;
+                if (stepDistanceAccum >= strideLength)
+                {
+                    stepDistanceAccum %= strideLength;
+                    footstepSource.pitch = UnityEngine.Random.Range(0.94f, 1.06f);
+                    footstepSource.PlayOneShot(stepClip, Mathf.Lerp(0.18f, maxFootstepVolume, proximity));
+                }
             }
         }
 
@@ -304,6 +358,8 @@ namespace NoRainbowAfter.AI
             ResolvedEnding = EndingResolver.Resolve(choice, director != null ? director.State : null);
 
             if (chaseAudio != null && chaseAudio.isPlaying) chaseAudio.Stop();
+            if (whisperSource != null && whisperSource.isPlaying) whisperSource.Stop();
+            if (footstepSource != null && footstepSource.isPlaying) footstepSource.Stop();
             if (timerCanvas != null) timerCanvas.enabled = false;
             arena?.SetAudioPaused(true);
 
@@ -384,6 +440,25 @@ namespace NoRainbowAfter.AI
                 chaseAudio.clip = chaseClip;
             }
             if (!chaseAudio.isPlaying) chaseAudio.Play();
+
+            if (footstepSource == null)
+            {
+                footstepSource = gameObject.AddComponent<AudioSource>();
+                footstepSource.playOnAwake = false;
+                footstepSource.loop = false;
+                stepClip = Resources.Load<AudioClip>("Audio/step");
+            }
+
+            if (whisperSource == null)
+            {
+                whisperSource = gameObject.AddComponent<AudioSource>();
+                whisperSource.playOnAwake = false;
+                whisperSource.loop = true;
+                whisperClip = Resources.Load<AudioClip>("Audio/waswes");
+                if (whisperClip != null) whisperSource.clip = whisperClip;
+            }
+            if (whisperClip != null && !whisperSource.isPlaying)
+                whisperSource.Play();
         }
 
         private void BuildTimerUi()

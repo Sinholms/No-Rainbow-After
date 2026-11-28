@@ -67,7 +67,7 @@ namespace NoRainbowAfter.Narrative
         public void ConfigureChapterPreview(int chapter)
         {
             if (State != null) throw new InvalidOperationException("State already initialized");
-            if (chapter < 1 || chapter > 2) throw new ArgumentOutOfRangeException(nameof(chapter));
+            if (chapter < 1 || chapter > 3) throw new ArgumentOutOfRangeException(nameof(chapter));
             PreviewChapter = chapter;
         }
 
@@ -93,7 +93,7 @@ namespace NoRainbowAfter.Narrative
             }
             else
                 State = new GameState(PreviewChapter == 0 ? mainStorage : null);
-            SetStressFloor(PreviewChapter == 2 ? 2 : 1);
+            SetStressFloor(PreviewChapter >= 2 ? 2 : 1);
             foreach (var target in FindObjectsByType<SceneInteractable>(FindObjectsInactive.Include))
                 if (target.gameObject.scene == gameObject.scene && target.StableId == "INT_OVERTIME")
                 {
@@ -108,7 +108,16 @@ namespace NoRainbowAfter.Narrative
             }
 
             ChapterOneFinished = true;
-            State.ActiveChapter = "Chapter2";
+            if (PreviewChapter == 3)
+            {
+                State.Chapter2Beat = ChapterTwoBeat.BoardedBus;
+                State.ActiveChapter = "Chapter3";
+                ChapterThreeTransitionRequested?.Invoke();
+            }
+            else
+            {
+                State.ActiveChapter = "Chapter2";
+            }
         }
         private void OnDisable() { Unbind(); generation++; SetEncounter(null); }
         private void Bind()
