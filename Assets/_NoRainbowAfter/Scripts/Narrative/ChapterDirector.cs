@@ -103,7 +103,7 @@ namespace NoRainbowAfter.Narrative
                 }
             if (PreviewChapter < 2)
             {
-                Complete("C1-01", "Raka", "Hari ini aku harus berangkat.", "c1_wake");
+                Complete("C1-01", "Azril", "Hari ini aku harus berangkat.", "c1_wake");
                 return;
             }
 
@@ -159,7 +159,7 @@ namespace NoRainbowAfter.Narrative
         {
             if (State == null || BeatIndex != 2 || LoopIndex < 1) return;
             State.AddClue("CLUE_02");
-            Complete("C1-03", "Raka", "Lembur lagi. Aku hampir lupa.", "c1_slip");
+            Complete("C1-03", "Azril", "Lembur lagi. Aku hampir lupa.", "c1_slip");
             TryBeginEncounter();
         }
         private void Update()
@@ -187,7 +187,7 @@ namespace NoRainbowAfter.Narrative
                 if (BeatIndex == 1)
                 {
                     overtimeSlip?.SetAvailable(true);
-                    Complete("C1-02", "Raka", "Ada yang berubah di kamar ini.", "c1_loop");
+                    Complete("C1-02", "Azril", "Ada yang berubah di kamar ini.", "c1_loop");
                 }
             }
         }
@@ -199,7 +199,7 @@ namespace NoRainbowAfter.Narrative
             encounterBegun = true;
             int token = ++generation;
             var provider = encounter;
-            if (BeatIndex == 3) Complete("C1-04", "Raka", "Siapa di sana?", "AUD_C1_SHADOW");
+            if (BeatIndex == 3) Complete("C1-04", "Azril", "Siapa di sana?", "AUD_C1_SHADOW");
             if (isActiveAndEnabled && token == generation && ReferenceEquals(provider, encounter))
                 provider.Begin(response => Resolve(token, response));
         }
@@ -208,7 +208,7 @@ namespace NoRainbowAfter.Narrative
             if (!isActiveAndEnabled || !encounterBegun || resolved || token != generation || BeatIndex != 4 ||
                 (response != EncounterResponse.Fight && response != EncounterResponse.Hide)) return;
             resolved = true; State.Chapter1Response = response;
-            Complete("C1-05", "Raka", response == EncounterResponse.Fight ? "Bayangan itu..." : "Sudah pergi?", "c1_resolve");
+            Complete("C1-05", "Azril", response == EncounterResponse.Fight ? "Bayangan itu..." : "Sudah pergi?", "c1_resolve");
             if (!isActiveAndEnabled || token != generation) return;
             Complete("C1-06", "", "", "c1_transition");
         }

@@ -2,6 +2,7 @@
   "name": "NoRainbowAfter.AI",
   "rootNamespace": "NoRainbowAfter.AI",
   "references": [
+    "Unity.InputSystem",
     "NoRainbowAfter.Player",
     "NoRainbowAfter.Interaction",
     "NoRainbowAfter.Level",
