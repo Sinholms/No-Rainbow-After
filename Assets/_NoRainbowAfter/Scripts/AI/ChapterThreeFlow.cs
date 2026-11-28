@@ -217,7 +217,7 @@ namespace NoRainbowAfter.AI
             IsActive = true;
             RefreshTimerUi();
 
-            Complete("C3-01", "Azril", "Tempat apa ini...? Aku harus bertahan.", "c3_start");
+            Complete("C3-01", "Azril", "Tempat apa lagi ini?!", "c3_start");
 
             return true;
         }
@@ -477,7 +477,7 @@ namespace NoRainbowAfter.AI
                 Complete(
                     "C3-CALM-HINT",
                     "Azril",
-                    "Dia hanya mengamuk saat aku lari dan panik... Aku harus berhenti berlari dan menatapnya dengan tenang.",
+                    "Dia akan terus mengejarku... kemanapun aku pergi... kemanapun aku berlari...",
                     "c3_calm_hint",
                     4.5f);
             }
