@@ -21,7 +21,7 @@ namespace NoRainbowAfter.Editor
         private const string Root = "Assets/_NoRainbowAfter/";
         private const string ArtPath = Root + "Art/Textures/Menu/T_Menu_KosRain_v1.png";
         private const string RainAudioPath = Root + "Audio/Ambience/AUD_KosRain.wav";
-        private const string TitleFontPath = Root + "UI/Fonts/RubikDistressed/RubikDistressed-Regular.ttf";
+        private const string TitleFontPath = Root + "UI/Fonts/AmaticSC/AmaticSC-Bold.ttf";
         private const string NavFontPath = Root + "UI/Fonts/AmaticSC/AmaticSC-Bold.ttf";
         private const string BodyFontPath = Root + "UI/Fonts/BarlowCondensed/BarlowCondensed-Medium.ttf";
         private const string BodyBoldFontPath = Root + "UI/Fonts/BarlowCondensed/BarlowCondensed-SemiBold.ttf";
@@ -91,7 +91,7 @@ namespace NoRainbowAfter.Editor
             ApplyPauseScene(SceneFlow.PathFor(GameScene.FirstPersonTest), fonts, sprites, pauseScrimMat, hasCheckpointAndQuality: false);
 
             AssetDatabase.SaveAssets();
-            Debug.Log("[NRA] Reference-inspired distressed title, organic hand-lettered navigation/objective, and hairline UI redesign applied cleanly.");
+            Debug.Log("[NRA] Clean minimal Menu & Pause UI redesign applied successfully.");
         }
 
         private static UiFonts LoadUiFonts()
@@ -164,26 +164,17 @@ namespace NoRainbowAfter.Editor
             atmosSo.FindProperty("rainTargetVolume").floatValue = 0.24f;
             atmosSo.ApplyModifiedPropertiesWithoutUndo();
 
-            // 2. Editorial Title & Narrative Framing (floating cleanly in dark creeping rain shadow)
+            // 2. Editorial Title (bersih tanpa eyebrow, tagline, dan stamp)
             Transform eyebrowTr = content.Find("Eyebrow");
-            if (eyebrowTr != null)
-            {
-                eyebrowTr.gameObject.SetActive(true);
-                Text eyebrow = eyebrowTr.GetComponent<Text>();
-                StyleText(eyebrow, fonts.BodyBoldFont, 17, ColdMist, TextAnchor.MiddleLeft, true);
-                eyebrow.text = "HOROR PSIKOLOGIS   ·   ORANG PERTAMA";
-                PlaceMenuLeft(eyebrow.rectTransform, 376f, new Vector2(620f, 30f), 16f);
-            }
-
-            Image eyebrowAccent = UpsertImage(content, "EyebrowAccent", null, DoorwayAmber);
-            PlaceMenuLeft(eyebrowAccent.rectTransform, 376f, new Vector2(2.5f, 15f), 0f);
-            eyebrowAccent.raycastTarget = false;
+            if (eyebrowTr != null) eyebrowTr.gameObject.SetActive(false);
+            Transform eyebrowAccTr = content.Find("EyebrowAccent");
+            if (eyebrowAccTr != null) eyebrowAccTr.gameObject.SetActive(false);
 
             Text title = content.Find("Title").GetComponent<Text>();
             StyleText(title, fonts.TitleFont, 74, IvoryInk, TextAnchor.MiddleLeft, true);
             title.text = "NO RAINBOW\nAFTER";
             title.lineSpacing = 0.90f;
-            PlaceMenuLeft(title.rectTransform, 248f, new Vector2(720f, 196f));
+            PlaceMenuLeft(title.rectTransform, 256f, new Vector2(720f, 196f));
             var titleShadow = title.GetComponent<Shadow>();
             if (titleShadow != null)
             {
@@ -199,53 +190,40 @@ namespace NoRainbowAfter.Editor
                 ruleImg.sprite = sprites.SoftRule;
                 ruleImg.color = new Color(DoorwayAmber.r, DoorwayAmber.g, DoorwayAmber.b, 0.88f);
                 ruleImg.raycastTarget = false;
-                PlaceMenuLeft(ruleImg.rectTransform, 144f, new Vector2(310f, 2f));
+                PlaceMenuLeft(ruleImg.rectTransform, 148f, new Vector2(310f, 2f));
             }
 
-            Text tagline = UpsertText(content, "TitleTagline", fonts.BodyFont, 22, new Color(0.75f, 0.83f, 0.86f, 0.95f), TextAnchor.MiddleLeft, true);
-            tagline.text = "Di balik pintu yang terbuka, hujan tak pernah benar-benar reda.";
-            PlaceMenuLeft(tagline.rectTransform, 112f, new Vector2(660f, 36f));
+            Transform taglineTr = content.Find("TitleTagline");
+            if (taglineTr != null) taglineTr.gameObject.SetActive(false);
 
-            // 3. Navigation Stack (feathered smoky mist focus — zero boxes!)
-            StyleEditorialButton(content.Find("NewGameButton").GetComponent<Button>(), "Mulai Baru", fonts.NavFont, sprites, 22f, 460f, 56f, 44, false);
-            StyleEditorialButton(content.Find("ContinueButton").GetComponent<Button>(), "Lanjutkan", fonts.NavFont, sprites, -40f, 460f, 56f, 44, false);
-            StyleEditorialButton(content.Find("SettingsButton").GetComponent<Button>(), "Pengaturan", fonts.NavFont, sprites, -102f, 460f, 56f, 44, false);
-            StyleEditorialButton(content.Find("CreditsButton").GetComponent<Button>(), "Kredit", fonts.NavFont, sprites, -164f, 460f, 56f, 44, false);
-            StyleEditorialButton(content.Find("QuitButton").GetComponent<Button>(), "Keluar", fonts.NavFont, sprites, -226f, 460f, 56f, 44, true);
+            // 3. Navigation Stack
+            StyleEditorialButton(content.Find("NewGameButton").GetComponent<Button>(), "Mulai Baru", fonts.NavFont, sprites, 42f, 460f, 56f, 44, false);
+            StyleEditorialButton(content.Find("ContinueButton").GetComponent<Button>(), "Lanjutkan", fonts.NavFont, sprites, -22f, 460f, 56f, 44, false);
+            StyleEditorialButton(content.Find("SettingsButton").GetComponent<Button>(), "Pengaturan", fonts.NavFont, sprites, -86f, 460f, 56f, 44, false);
+            StyleEditorialButton(content.Find("CreditsButton").GetComponent<Button>(), "Kredit", fonts.NavFont, sprites, -150f, 460f, 56f, 44, false);
+            StyleEditorialButton(content.Find("QuitButton").GetComponent<Button>(), "Keluar", fonts.NavFont, sprites, -214f, 460f, 56f, 44, true);
 
-            Text hint = content.Find("SaveHint").GetComponent<Text>();
-            StyleText(hint, fonts.BodyFont, 18, MutedSlate, TextAnchor.MiddleLeft, true);
-            hint.text = "Belum ada permainan tersimpan.";
-            PlaceMenuLeft(hint.rectTransform, -296f, new Vector2(540f, 30f), 20f);
+            Transform hintTr = content.Find("SaveHint");
+            if (hintTr != null) hintTr.gameObject.SetActive(false);
 
             Text status = content.Find("LoadingStatus").GetComponent<Text>();
             StyleText(status, fonts.BodyBoldFont, 20, DoorwayAmber, TextAnchor.MiddleLeft, true);
-            PlaceMenuLeft(status.rectTransform, -344f, new Vector2(640f, 36f), 20f);
+            PlaceMenuLeft(status.rectTransform, -290f, new Vector2(640f, 36f), 20f);
 
-            Image footerRule = UpsertImage(content, "FooterRule", sprites.SoftRule, new Color(0.45f, 0.62f, 0.69f, 0.42f));
-            PlaceMenuLeft(footerRule.rectTransform, -432f, new Vector2(460f, 1.5f));
-            footerRule.raycastTarget = false;
+            Transform footerRuleTr = content.Find("FooterRule");
+            if (footerRuleTr != null) footerRuleTr.gameObject.SetActive(false);
+            Transform footerTr = content.Find("Footer");
+            if (footerTr != null) footerTr.gameObject.SetActive(false);
+            Transform editionTr = content.Find("EditionStamp");
+            if (editionTr != null) editionTr.gameObject.SetActive(false);
 
-            Text footer = content.Find("Footer").GetComponent<Text>();
-            StyleText(footer, fonts.BodyFont, 17, MutedSlate, TextAnchor.MiddleLeft, true);
-            footer.text = "W / S / Panah  Navigasi      ·      Enter  Pilih      ·      Esc  Kembali";
-            PlaceMenuLeft(footer.rectTransform, -464f, new Vector2(660f, 32f));
-
-            Text edition = UpsertText(content, "EditionStamp", fonts.BodyBoldFont, 15, new Color(0.62f, 0.74f, 0.79f, 0.78f), TextAnchor.MiddleRight, true);
-            edition.text = "NO RAINBOW AFTER   ·   BAB I–III";
-            edition.rectTransform.anchorMin = edition.rectTransform.anchorMax = new Vector2(0.94f, 0.07f);
-            edition.rectTransform.pivot = new Vector2(1f, 0.5f);
-            edition.rectTransform.anchoredPosition = Vector2.zero;
-            edition.rectTransform.sizeDelta = new Vector2(420f, 28f);
-
-            // 4. Organic Hairline SettingsPanel (floating over translucent wet-rain + shadow scrim with minimal Ref-2 hairline frame)
+            // 4. SettingsPanel (bersih tanpa eyebrow, subtitle, dan hint bawah)
             Transform settings = canvas.transform.Find("SettingsPanel");
             if (settings == null) settings = content.Find("SettingsPanel");
             if (settings == null) throw new InvalidOperationException("SettingsPanel missing in MainMenu.");
             settings.SetParent(canvas.transform, false);
             Stretch((RectTransform)settings);
 
-            // Transparent raycast catch on panel itself; visual scrim comes from living wet-rain shader
             Image settingsRootImg = settings.GetComponent<Image>();
             settingsRootImg.color = new Color(0f, 0f, 0f, 0.004f);
             settingsRootImg.raycastTarget = true;
@@ -254,11 +232,9 @@ namespace NoRainbowAfter.Editor
             if (settingsCg == null) settingsCg = settings.gameObject.AddComponent<CanvasGroup>();
             settingsCg.alpha = 1f;
 
-            // Remove old rectangular SettingsCard box!
             Transform oldCard = settings.Find("SettingsCard");
             if (oldCard != null) UnityEngine.Object.DestroyImmediate(oldCard.gameObject);
 
-            // Add translucent wet-rain + dark-shadow backdrop
             Transform oldSettingsScrim = settings.Find("SettingsScrimBackdrop");
             if (oldSettingsScrim != null) UnityEngine.Object.DestroyImmediate(oldSettingsScrim.gameObject);
             RawImage settingsScrimImg = CreateRawImage("SettingsScrimBackdrop", settings);
@@ -266,64 +242,54 @@ namespace NoRainbowAfter.Editor
             settingsScrimImg.color = Color.white;
             settingsScrimImg.transform.SetAsFirstSibling();
 
-            // Remove any hairline frame box so SettingsPanel stays completely box-free
             Transform oldSettingsFrame = settings.Find("SettingsHairlineFrame");
             if (oldSettingsFrame != null) UnityEngine.Object.DestroyImmediate(oldSettingsFrame.gameObject);
 
-            Text settingsEyebrow = UpsertText(settings, "SettingsEyebrow", fonts.BodyBoldFont, 17, ColdMist, TextAnchor.MiddleLeft, true);
-            settingsEyebrow.text = "NO RAINBOW AFTER   ·   SISTEM";
-            PlaceMenuLeft(settingsEyebrow.rectTransform, 326f, new Vector2(640f, 26f), 16f);
-
-            Image settingsEyebrowBar = UpsertImage(settings, "SettingsEyebrowAccent", null, DoorwayAmber);
-            PlaceMenuLeft(settingsEyebrowBar.rectTransform, 326f, new Vector2(2.5f, 14f), 0f);
-            settingsEyebrowBar.raycastTarget = false;
+            Transform sEyebrow = settings.Find("SettingsEyebrow");
+            if (sEyebrow != null) sEyebrow.gameObject.SetActive(false);
+            Transform sEyebrowBar = settings.Find("SettingsEyebrowAccent");
+            if (sEyebrowBar != null) sEyebrowBar.gameObject.SetActive(false);
+            Transform sSub = settings.Find("SettingsSubtitle");
+            if (sSub != null) sSub.gameObject.SetActive(false);
 
             Text settingsTitle = settings.Find("SettingsTitle").GetComponent<Text>();
-            StyleText(settingsTitle, fonts.TitleFont, 50, IvoryInk, TextAnchor.MiddleLeft, true);
+            StyleText(settingsTitle, fonts.TitleFont, 54, IvoryInk, TextAnchor.MiddleLeft, true);
             settingsTitle.text = "PENGATURAN";
-            PlaceMenuLeft(settingsTitle.rectTransform, 270f, new Vector2(680f, 70f));
+            PlaceMenuLeft(settingsTitle.rectTransform, 260f, new Vector2(680f, 70f));
 
             Image settingsRule = UpsertImage(settings, "SettingsRule", sprites.SoftRule, new Color(DoorwayAmber.r, DoorwayAmber.g, DoorwayAmber.b, 0.86f));
-            PlaceMenuLeft(settingsRule.rectTransform, 218f, new Vector2(280f, 2f));
+            PlaceMenuLeft(settingsRule.rectTransform, 206f, new Vector2(280f, 2f));
             settingsRule.raycastTarget = false;
-
-            Text settingsSub = UpsertText(settings, "SettingsSubtitle", fonts.BodyFont, 22, ColdMist, TextAnchor.MiddleLeft, true);
-            settingsSub.text = "Sesuaikan audio dan kualitas visual sebelum memasuki malam.";
-            PlaceMenuLeft(settingsSub.rectTransform, 182f, new Vector2(640f, 34f));
 
             Text masterLabel = settings.Find("MasterLabel").GetComponent<Text>();
             StyleText(masterLabel, fonts.BodyBoldFont, 24, SoftPaper, TextAnchor.MiddleLeft, true);
             masterLabel.text = "Volume Utama";
-            PlaceMenuLeft(masterLabel.rectTransform, 102f, new Vector2(440f, 40f));
+            PlaceMenuLeft(masterLabel.rectTransform, 120f, new Vector2(440f, 40f));
 
             Text valueLabel = settings.Find("VolumeValue").GetComponent<Text>();
             StyleText(valueLabel, fonts.BodyBoldFont, 22, DoorwayAmber, TextAnchor.MiddleRight, true);
-            PlaceMenuLeft(valueLabel.rectTransform, 102f, new Vector2(180f, 40f), 440f);
+            PlaceMenuLeft(valueLabel.rectTransform, 120f, new Vector2(180f, 40f), 440f);
 
             Slider masterSlider = settings.Find("MasterVolumeSlider").GetComponent<Slider>();
-            PlaceMenuLeft((RectTransform)masterSlider.transform, 52f, new Vector2(620f, 30f));
+            PlaceMenuLeft((RectTransform)masterSlider.transform, 70f, new Vector2(620f, 30f));
             StyleSlider(masterSlider, sprites);
 
             Text qualitySection = UpsertText(settings, "QualitySectionLabel", fonts.BodyBoldFont, 24, SoftPaper, TextAnchor.MiddleLeft, true);
             qualitySection.text = "Kualitas Grafis";
-            PlaceMenuLeft(qualitySection.rectTransform, -26f, new Vector2(620f, 40f));
+            PlaceMenuLeft(qualitySection.rectTransform, -16f, new Vector2(620f, 40f));
 
             Text qualityPreset = UpsertText(settings, "QualityPresetLabel", fonts.BodyFont, 18, ColdMist, TextAnchor.MiddleLeft, true);
-            qualityPreset.text = "Kualitas Grafis  —  Tinggi";
-            PlaceMenuLeft(qualityPreset.rectTransform, -60f, new Vector2(620f, 28f));
+            qualityPreset.gameObject.SetActive(false);
 
-            // Borderless floating horror quality tabs (ZERO rectangular boxes!)
-            Button lowBtn = StyleOrganicQualityTab(settings.Find("QualityLowButton").GetComponent<Button>(), "Rendah", fonts.BodyBoldFont, sprites, new Vector2(0.075f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, -118f), new Vector2(190f, 48f));
-            Button medBtn = StyleOrganicQualityTab(settings.Find("QualityMediumButton").GetComponent<Button>(), "Sedang", fonts.BodyBoldFont, sprites, new Vector2(0.075f, 0.5f), new Vector2(0f, 0.5f), new Vector2(215f, -118f), new Vector2(190f, 48f));
-            Button highBtn = StyleOrganicQualityTab(settings.Find("QualityHighButton").GetComponent<Button>(), "Tinggi", fonts.BodyBoldFont, sprites, new Vector2(0.075f, 0.5f), new Vector2(0f, 0.5f), new Vector2(430f, -118f), new Vector2(190f, 48f));
+            Button lowBtn = StyleOrganicQualityTab(settings.Find("QualityLowButton").GetComponent<Button>(), "Rendah", fonts.BodyBoldFont, sprites, new Vector2(0.075f, 0.5f), new Vector2(0f, 0.5f), new Vector2(0f, -84f), new Vector2(190f, 48f));
+            Button medBtn = StyleOrganicQualityTab(settings.Find("QualityMediumButton").GetComponent<Button>(), "Sedang", fonts.BodyBoldFont, sprites, new Vector2(0.075f, 0.5f), new Vector2(0f, 0.5f), new Vector2(215f, -84f), new Vector2(190f, 48f));
+            Button highBtn = StyleOrganicQualityTab(settings.Find("QualityHighButton").GetComponent<Button>(), "Tinggi", fonts.BodyBoldFont, sprites, new Vector2(0.075f, 0.5f), new Vector2(0f, 0.5f), new Vector2(430f, -84f), new Vector2(190f, 48f));
 
             Button backBtn = settings.Find("SettingsBackButton").GetComponent<Button>();
-            StyleEditorialButton(backBtn, "Kembali", fonts.NavFont, sprites, -224f, 360f, 56f, 42, false);
+            StyleEditorialButton(backBtn, "Kembali", fonts.NavFont, sprites, -196f, 360f, 56f, 42, false);
 
-            Text settingsHint = settings.Find("SettingsHint").GetComponent<Text>();
-            StyleText(settingsHint, fonts.BodyFont, 17, MutedSlate, TextAnchor.MiddleLeft, true);
-            settingsHint.text = "ESC   ·   Kembali ke Menu Utama";
-            PlaceMenuLeft(settingsHint.rectTransform, -290f, new Vector2(620f, 30f), 20f);
+            Transform settingsHintTr = settings.Find("SettingsHint");
+            if (settingsHintTr != null) settingsHintTr.gameObject.SetActive(false);
 
             // Smooth dark intro fade overlay
             Image introFade = UpsertImage(canvas.transform, "IntroFadeOverlay", null, new Color(VoidSlate.r, VoidSlate.g, VoidSlate.b, 0f));
@@ -413,19 +379,14 @@ namespace NoRainbowAfter.Editor
             verticalDivider.raycastTarget = false;
             verticalDivider.transform.SetSiblingIndex(4);
 
-            Image footerLine = UpsertImage(pause, "PauseFooterRule", sprites.SoftRule, new Color(0.45f, 0.62f, 0.69f, 0.26f));
-            PlaceCenterLeft(footerLine.rectTransform, new Vector2(-730f, -418f), new Vector2(1460f, 1.5f));
-            footerLine.raycastTarget = false;
-            footerLine.transform.SetSiblingIndex(5);
+            Transform footerLineTr = pause.Find("PauseFooterRule");
+            if (footerLineTr != null) footerLineTr.gameObject.SetActive(false);
 
-            // Layer 2: Top Header
-            Text eyebrow = UpsertText(pause, "PauseEyebrow", fonts.BodyBoldFont, 17, ColdMist, TextAnchor.MiddleLeft, true);
-            eyebrow.text = "JEDA PERMAINAN   ·   NO RAINBOW AFTER";
-            PlaceCenterLeft(eyebrow.rectTransform, new Vector2(-714f, 444f), new Vector2(560f, 26f));
-
-            Image eyebrowBar = UpsertImage(pause, "PauseEyebrowAccent", null, DoorwayAmber);
-            PlaceCenterLeft(eyebrowBar.rectTransform, new Vector2(-730f, 444f), new Vector2(2.5f, 14f));
-            eyebrowBar.raycastTarget = false;
+            // Layer 2: Top Header (tanpa eyebrow kecil)
+            Transform pEyebrow = pause.Find("PauseEyebrow");
+            if (pEyebrow != null) pEyebrow.gameObject.SetActive(false);
+            Transform pEyebrowBar = pause.Find("PauseEyebrowAccent");
+            if (pEyebrowBar != null) pEyebrowBar.gameObject.SetActive(false);
 
             Text pauseTitle = pause.Find("PauseTitle").GetComponent<Text>();
             StyleText(pauseTitle, fonts.TitleFont, 56, IvoryInk, TextAnchor.MiddleLeft, true);
@@ -436,64 +397,60 @@ namespace NoRainbowAfter.Editor
             PlaceCenterLeft(titleAccentRule.rectTransform, new Vector2(-730f, 340f), new Vector2(270f, 2f));
             titleAccentRule.raycastTarget = false;
 
-            // Layer 3: Left Column — Floating Actions (x = -730 .. -240, leaving open dark mist center for the lurking shadow!)
-            Text actionsHeader = UpsertText(pause, "ActionsSectionHeader", fonts.BodyBoldFont, 18, ColdMist, TextAnchor.MiddleLeft, true);
-            actionsHeader.text = "TINDAKAN";
-            PlaceCenterLeft(actionsHeader.rectTransform, new Vector2(-730f, 286f), new Vector2(460f, 26f));
+            // Layer 3: Left Column — Floating Actions (tanpa header kecil "TINDAKAN")
+            Transform actHeader = pause.Find("ActionsSectionHeader");
+            if (actHeader != null) actHeader.gameObject.SetActive(false);
 
             Button resumeBtn = pause.Find("ResumeButton").GetComponent<Button>();
-            StylePauseActionButton(resumeBtn, "Lanjutkan Permainan", fonts.NavFont, sprites, new Vector2(-730f, 224f), new Vector2(480f, 58f), 40, false);
+            StylePauseActionButton(resumeBtn, "Lanjutkan Permainan", fonts.NavFont, sprites, new Vector2(-730f, 246f), new Vector2(480f, 58f), 40, false);
 
             Transform checkpointTr = pause.Find("CheckpointButton");
-            float menuBtnY = 152f;
+            float menuBtnY = 174f;
             if (checkpointTr != null)
             {
-                StylePauseActionButton(checkpointTr.GetComponent<Button>(), "Kembali ke Titik Awal", fonts.NavFont, sprites, new Vector2(-730f, 152f), new Vector2(480f, 58f), 40, false);
-                menuBtnY = 80f;
+                StylePauseActionButton(checkpointTr.GetComponent<Button>(), "Kembali ke Titik Awal", fonts.NavFont, sprites, new Vector2(-730f, 174f), new Vector2(480f, 58f), 40, false);
+                menuBtnY = 102f;
             }
 
             Button menuBtn = pause.Find("ReturnToMenuButton").GetComponent<Button>();
             StylePauseActionButton(menuBtn, "Kembali ke Menu Utama", fonts.NavFont, sprites, new Vector2(-730f, menuBtnY), new Vector2(480f, 58f), 40, true);
 
-            // Layer 4: Right Column — Floating Controls inside Ref-2 hairline frame (x = +84 .. +730, width = 646)
+            // Layer 4: Right Column — Floating Controls (tanpa header kecil "PENGATURAN KONTROL & VISUAL")
             const float rightX = 84f;
             const float rightW = 646f;
 
-            Text settingsHeader = UpsertText(pause, "SettingsSectionHeader", fonts.BodyBoldFont, 18, ColdMist, TextAnchor.MiddleLeft, true);
-            settingsHeader.text = "PENGATURAN KONTROL & VISUAL";
-            PlaceCenterLeft(settingsHeader.rectTransform, new Vector2(rightX, 286f), new Vector2(rightW, 26f));
-
-            Image settingsHeaderRule = UpsertImage(pause, "SettingsSectionRule", sprites.SoftRule, new Color(0.45f, 0.62f, 0.69f, 0.34f));
-            PlaceCenterLeft(settingsHeaderRule.rectTransform, new Vector2(rightX, 262f), new Vector2(320f, 1.5f));
-            settingsHeaderRule.raycastTarget = false;
+            Transform setHeader = pause.Find("SettingsSectionHeader");
+            if (setHeader != null) setHeader.gameObject.SetActive(false);
+            Transform setHeaderRule = pause.Find("SettingsSectionRule");
+            if (setHeaderRule != null) setHeaderRule.gameObject.SetActive(false);
 
             // Master Volume
             Text volLabel = UpsertText(pause, "MasterVolumeLabel", fonts.BodyFont, 21, SoftPaper, TextAnchor.MiddleLeft, true);
             volLabel.text = "Volume utama  80%";
-            PlaceCenterLeft(volLabel.rectTransform, new Vector2(rightX, 222f), new Vector2(rightW, 30f));
+            PlaceCenterLeft(volLabel.rectTransform, new Vector2(rightX, 250f), new Vector2(rightW, 30f));
 
             Slider volSlider = UpsertSliderFromTemplate(pause, pause.Find("FovSlider").gameObject, "MasterVolumeSlider", 0f, 1f, 0.8f);
-            PlaceCenterLeft((RectTransform)volSlider.transform, new Vector2(rightX, 186f), new Vector2(rightW, 28f));
+            PlaceCenterLeft((RectTransform)volSlider.transform, new Vector2(rightX, 214f), new Vector2(rightW, 28f));
             StyleSlider(volSlider, sprites);
 
             // Sensitivity
             Text sensLabel = pause.Find("SensitivityLabel").GetComponent<Text>();
             StyleText(sensLabel, fonts.BodyFont, 21, SoftPaper, TextAnchor.MiddleLeft, true);
             sensLabel.text = "Sensitivitas mouse  0.08";
-            PlaceCenterLeft(sensLabel.rectTransform, new Vector2(rightX, 134f), new Vector2(rightW, 30f));
+            PlaceCenterLeft(sensLabel.rectTransform, new Vector2(rightX, 162f), new Vector2(rightW, 30f));
 
             Slider sensSlider = pause.Find("SensitivitySlider").GetComponent<Slider>();
-            PlaceCenterLeft((RectTransform)sensSlider.transform, new Vector2(rightX, 98f), new Vector2(rightW, 28f));
+            PlaceCenterLeft((RectTransform)sensSlider.transform, new Vector2(rightX, 126f), new Vector2(rightW, 28f));
             StyleSlider(sensSlider, sprites);
 
             // FOV
             Text fovLabel = pause.Find("FovLabel").GetComponent<Text>();
             StyleText(fovLabel, fonts.BodyFont, 21, SoftPaper, TextAnchor.MiddleLeft, true);
             fovLabel.text = "Bidang pandang  75°";
-            PlaceCenterLeft(fovLabel.rectTransform, new Vector2(rightX, 46f), new Vector2(rightW, 30f));
+            PlaceCenterLeft(fovLabel.rectTransform, new Vector2(rightX, 74f), new Vector2(rightW, 30f));
 
             Slider fovSlider = pause.Find("FovSlider").GetComponent<Slider>();
-            PlaceCenterLeft((RectTransform)fovSlider.transform, new Vector2(rightX, 10f), new Vector2(rightW, 28f));
+            PlaceCenterLeft((RectTransform)fovSlider.transform, new Vector2(rightX, 38f), new Vector2(rightW, 28f));
             StyleSlider(fovSlider, sprites);
 
             // Circular View (MasterGameplay)
@@ -504,10 +461,10 @@ namespace NoRainbowAfter.Editor
                 Text vrLabel = viewRadiusLabelTr.GetComponent<Text>();
                 StyleText(vrLabel, fonts.BodyFont, 21, SoftPaper, TextAnchor.MiddleLeft, true);
                 vrLabel.text = "Lebar pandang  50%";
-                PlaceCenterLeft(vrLabel.rectTransform, new Vector2(rightX, -42f), new Vector2(rightW, 30f));
+                PlaceCenterLeft(vrLabel.rectTransform, new Vector2(rightX, -14f), new Vector2(rightW, 30f));
 
                 Slider vrSlider = viewRadiusSliderTr.GetComponent<Slider>();
-                PlaceCenterLeft((RectTransform)vrSlider.transform, new Vector2(rightX, -78f), new Vector2(rightW, 28f));
+                PlaceCenterLeft((RectTransform)vrSlider.transform, new Vector2(rightX, -50f), new Vector2(rightW, 28f));
                 StyleSlider(vrSlider, sprites);
             }
 
@@ -515,41 +472,34 @@ namespace NoRainbowAfter.Editor
             Transform toggleCapTr = pause.Find("CircularViewCaption");
             if (toggleTr != null)
             {
-                StyleOrganicToggle(toggleTr.GetComponent<Toggle>(), sprites, new Vector2(rightX + 14f, -134f));
+                StyleOrganicToggle(toggleTr.GetComponent<Toggle>(), sprites, new Vector2(rightX + 14f, -106f));
             }
             if (toggleCapTr != null)
             {
                 Text capText = toggleCapTr.GetComponent<Text>();
                 StyleText(capText, fonts.BodyFont, 21, SoftPaper, TextAnchor.MiddleLeft, true);
                 capText.text = "Tepi pandangan melingkar";
-                PlaceCenterLeft(capText.rectTransform, new Vector2(rightX + 42f, -134f), new Vector2(rightW - 42f, 34f));
+                PlaceCenterLeft(capText.rectTransform, new Vector2(rightX + 42f, -106f), new Vector2(rightW - 42f, 34f));
             }
 
-            // Borderless floating Quality Preset Tabs (MasterGameplay)
+            // Quality Preset Tabs (MasterGameplay)
             if (hasCheckpointAndQuality)
             {
                 Transform qLabelTr = pause.Find("QualityPresetLabel");
                 if (qLabelTr != null)
-                {
-                    Text qLabel = qLabelTr.GetComponent<Text>();
-                    StyleText(qLabel, fonts.BodyFont, 21, SoftPaper, TextAnchor.MiddleLeft, true);
-                    qLabel.text = "Kualitas grafis  —  Tinggi";
-                    PlaceCenterLeft(qLabel.rectTransform, new Vector2(rightX, -196f), new Vector2(rightW, 30f));
-                }
+                    qLabelTr.gameObject.SetActive(false);
 
                 Transform qLow = pause.Find("QualityLowButton");
                 Transform qMed = pause.Find("QualityMediumButton");
                 Transform qHigh = pause.Find("QualityHighButton");
-                // Three evenly spaced floating tabs spanning rightX (84) .. rightX + 646 (730)
-                if (qLow != null) StyleOrganicQualityTab(qLow.GetComponent<Button>(), "Rendah", fonts.BodyBoldFont, sprites, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(rightX + 100f, -252f), new Vector2(200f, 48f));
-                if (qMed != null) StyleOrganicQualityTab(qMed.GetComponent<Button>(), "Sedang", fonts.BodyBoldFont, sprites, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(rightX + 323f, -252f), new Vector2(200f, 48f));
-                if (qHigh != null) StyleOrganicQualityTab(qHigh.GetComponent<Button>(), "Tinggi", fonts.BodyBoldFont, sprites, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(rightX + 546f, -252f), new Vector2(200f, 48f));
+                if (qLow != null) StyleOrganicQualityTab(qLow.GetComponent<Button>(), "Rendah", fonts.BodyBoldFont, sprites, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(rightX + 100f, -182f), new Vector2(200f, 48f));
+                if (qMed != null) StyleOrganicQualityTab(qMed.GetComponent<Button>(), "Sedang", fonts.BodyBoldFont, sprites, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(rightX + 323f, -182f), new Vector2(200f, 48f));
+                if (qHigh != null) StyleOrganicQualityTab(qHigh.GetComponent<Button>(), "Tinggi", fonts.BodyBoldFont, sprites, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(rightX + 546f, -182f), new Vector2(200f, 48f));
             }
 
-            // Bottom Footer
-            Text footer = UpsertText(pause, "PauseFooter", fonts.BodyFont, 17, MutedSlate, TextAnchor.MiddleLeft, true);
-            footer.text = "ESC  Lanjutkan Permainan       ·       Perubahan pengaturan disimpan otomatis";
-            PlaceCenterLeft(footer.rectTransform, new Vector2(-730f, -454f), new Vector2(1460f, 30f));
+            // Sembunyikan PauseFooter kecil di bawah
+            Transform pFooter = pause.Find("PauseFooter");
+            if (pFooter != null) pFooter.gameObject.SetActive(false);
 
             AssignObjectRef(session, "masterVolumeSlider", volSlider);
             AssignObjectRef(session, "masterVolumeLabel", volLabel);
@@ -708,7 +658,7 @@ namespace NoRainbowAfter.Editor
             rightAccent.raycastTarget = false;
 
             chapterLabel = UpsertText(container, "ChapterStatusLabel", fonts.BodyBoldFont, 17, DoorwayAmber, TextAnchor.MiddleRight, true);
-            chapterLabel.text = "BAB I  ·  KOS RAKA";
+            chapterLabel.text = "Chapter 1";
             chapterLabel.rectTransform.anchorMin = chapterLabel.rectTransform.anchorMax = new Vector2(1f, 1f);
             chapterLabel.rectTransform.pivot = new Vector2(1f, 1f);
             chapterLabel.rectTransform.anchoredPosition = new Vector2(-16f, -8f);

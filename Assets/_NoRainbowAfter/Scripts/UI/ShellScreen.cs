@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 
 namespace NoRainbowAfter.UI
 {
@@ -103,7 +104,8 @@ namespace NoRainbowAfter.UI
                 return;
             }
 
-            if (flow.Load(GameScene.MasterGameplay)) ChapterOneCorridorShift.ShowCrashMemoryOnStart = true;
+            ChapterOneCorridorShift.ShowCrashMemoryOnStart = true;
+            SceneManager.LoadScene("Prologue");
         }
 
         private void OnEnable()
