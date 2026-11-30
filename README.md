@@ -61,17 +61,17 @@ Untuk pengujian langsung per bab tanpa mengulang dari awal, buka salah satu *sce
 
 ## Alur Gameplay per Chapter
 
-### Chapter 1 — Kamar Kos & Lorong
+### Chapter 1 — Denial and Anger
 * **Objektif:** Menyelesaikan tugas kuliah di laptop meja belajar melalui *minigame* mengetik (`5` kalimat, timer `60–30` detik) lalu keluar melewati pintu ujung lorong.
 * **Ancaman & Stres:** Stres naik berkala saat berada di lorong gelap (peringatan aktif di `>= 70%`, ambang minimal `75%`). Sembunyi di dalam lemari (`E`) dan tekan `Tab` tepat di area hijau untuk menurunkan stres.
 * **Konsekuensi:** Pelarian pertama dari **Shadow** masih memberi kesempatan kabur; tertangkap berikutnya menaikkan stres ke `100%` dan mengulang Chapter 1. Jika stres mencapai `100%` di kamar, Azril akan terduduk terkunci hingga pemain mengatur napas (`Tab`).
 
-### Chapter 2 — Bizarre Edition
+### Chapter 2 — Bargaining and Depression 
 * **Objektif:** Mengetik esai di kos setelah kembali, lalu menuju pintu ujung lorong saat diminta lembur dan bergerak menuju Halte Pasar.
 * **Stealth TKP:** Hindari sorotan senter dua polisi sambil mencari perlindungan menuju halte, lalu tekan `E` di pintu bus untuk naik.
 * **Konsekuensi:** Stres awal dimulai dari `50%` (ambang minimal `45%`). Tertangkap polisi menambah stres `10%` dan mengembalikan Azril ke *checkpoint*; mencapai `100%` akan mengulang Chapter 2 dari kos.
 
-### Chapter 3 — The Chase
+### Chapter 3 — ???
 * **Pengejaran & Grapple Struggle:** Sekuens kejar-kejaran intens melawan **Shadow Monster** dengan mekanik *grapple struggle* untuk melepaskan diri saat Azril tertangkap.
 * **Pendekatan Tenang (*Calm-Approach*):** Mekanik interaksi berbasis kontrol gerakan yang terkendali agar tidak memicu kepanikan dan deteksi musuh.
 
