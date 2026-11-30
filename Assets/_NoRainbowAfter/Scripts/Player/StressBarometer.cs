@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace NoRainbowAfter.Player
 {
     /// <summary>
-    /// Menyimpan nilai stres Raka, mengatur batas minimum per bab, memicu audio detak jantung
+    /// Menyimpan nilai stres Azril, mengatur batas minimum per bab, memicu audio detak jantung
     /// saat stres tinggi (&gt;= 70%), dan menggambar bilah HUD merah melalui event StressChanged.
     ///
     /// [TEKNIS KODING]

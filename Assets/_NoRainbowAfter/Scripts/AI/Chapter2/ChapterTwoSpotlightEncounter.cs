@@ -30,7 +30,7 @@ namespace NoRainbowAfter.AI
         public bool ShowFloorFootprint = false;
 
         // Paparan diukur dalam detik. Dengan pengaturan awal, dua detik tersorot memicu penangkapan.
-        // Saat Raka berlindung, DecayPerSecond menentukan seberapa cepat paparan yang terkumpul berkurang.
+        // Saat Azril berlindung, DecayPerSecond menentukan seberapa cepat paparan yang terkumpul berkurang.
         public float CatchSeconds = 2f;
         public float DecayPerSecond = 2f;
         public float Range = 12f;

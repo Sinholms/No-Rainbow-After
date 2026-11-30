@@ -5135,8 +5135,8 @@ MonoBehaviour:
   displayName: Tas di bangku
   prompt: Periksa tas
   objectiveFlag: c2.bag
-  title: Tas Raka
-  body: "Di saku tas Raka ada rekaman lama. Di sela hujan terdengar, \u2018Ella \u2026 masih \u2026\u2019 lalu suara itu terputus."
+  title: Tas Azril
+  body: "Di saku tas Azril ada rekaman lama. Di sela hujan terdengar, \u2018Ella \u2026 masih \u2026\u2019 lalu suara itu terputus."
   singleUse: 1
 --- !u!1 &1999912524285012268
 GameObject:

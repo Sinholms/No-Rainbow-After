@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 namespace NoRainbowAfter.Player
 {
     /// <summary>
-    /// Pengikatan tulang armature tubuh FPP Raka, penyembunyian mesh kepala dari kamera FPP
+    /// Pengikatan tulang armature tubuh FPP Azril, penyembunyian mesh kepala dari kamera FPP
     /// melalui bitmask cullingMask (~(1 &lt;&lt; headLayer)), dan penyimpanan pose dasar (rest pose).
     /// </summary>
     public sealed partial class FirstPersonBodyVisual

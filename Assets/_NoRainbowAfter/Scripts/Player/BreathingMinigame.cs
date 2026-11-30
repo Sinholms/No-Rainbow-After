@@ -302,7 +302,7 @@ namespace NoRainbowAfter.Player
         }
 
         /// <summary>
-        /// Menahan Spasi/Klik memperbesar cincin napas Raka, melepasnya memperkecil cincin.
+        /// Menahan Spasi/Klik memperbesar cincin napas Azril, melepasnya memperkecil cincin.
         /// Selama ukurannya mendekati cincin target, stres berkurang sesuai durasi.
         /// </summary>
         public void Tick(float deltaTime, bool holdInhale)

@@ -172,7 +172,7 @@ namespace NoRainbowAfter.Player
                 playerRingImage.color = currentPlayerRingColor;
             }
 
-            // Getaran Perlin pada cincin Raka bila keluar dari zona nyaman.
+            // Getaran Perlin pada cincin Azril bila keluar dari zona nyaman.
             if (playerRingRect != null)
             {
                 if (IsInGreenZone)

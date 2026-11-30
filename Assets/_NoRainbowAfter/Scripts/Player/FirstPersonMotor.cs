@@ -148,7 +148,7 @@ namespace NoRainbowAfter.Player
 
             if (recoveryCrouch)
             {
-                // Ketika pemulihan napas diwajibkan, Raka tetap bisa menoleh sambil diam di tempat.
+                // Ketika pemulihan napas diwajibkan, Azril tetap bisa menoleh sambil diam di tempat.
                 UpdateStressCamera(stress, 0f, dt);
                 ApplyViewRotation();
                 UpdateEyeHeight();
@@ -173,7 +173,7 @@ namespace NoRainbowAfter.Player
                           controller.height >= standingHeight - 0.02f && !exhausted && StaminaSeconds > 0f;
             float speed = IsCrouched ? crouchSpeed : sprint ? sprintSpeed : walkSpeed;
 
-            // Saat stres tinggi, irama langkah memperlambat gerak dan membuat Raka sedikit oleng.
+            // Saat stres tinggi, irama langkah memperlambat gerak dan membuat Azril sedikit oleng.
             float limpFactor = stress > StressLimpOnset
                 ? Mathf.InverseLerp(StressLimpOnset, StressBarometer.MaxStress, stress)
                 : 0f;

@@ -3,12 +3,12 @@ using UnityEngine;
 namespace NoRainbowAfter.Player
 {
     /// <summary>
-    /// Memasang tubuh mahasiswa Raka (ACT_Raka_StudentBody) di bawah Player_Raka_FPP dan
+    /// Memasang tubuh mahasiswa Azril (ACT_Raka_StudentBody) di bawah Player_Raka_FPP dan
     /// menganimasikan rig secara prosedural dengan 2-Bone Leg IK serta postur jongkok kontinu.
     ///
     /// [GRAFIKA KOMPUTER &amp; KINEMATIKA INVERSE]
     /// - SolveLegIK() memecahkan kinematika dua segmen tulang (paha &amp; betis) memakai Hukum Kosinus
-    ///   agar kedua kaki tetap menapak di lantai saat Raka berdiri maupun jongkok penuh.
+    ///   agar kedua kaki tetap menapak di lantai saat Azril berdiri maupun jongkok penuh.
     /// - Dipecah menjadi FirstPersonBodyVisual.cs &amp; FirstPersonBodyVisual.RigBinding.cs.
     /// </summary>
     [RequireComponent(typeof(FirstPersonMotor))]

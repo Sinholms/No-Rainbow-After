@@ -9,7 +9,7 @@ namespace NoRainbowAfter.AI
 {
     /// <summary>
     /// Animasi kamera bangun tidur (Lerp + Quaternion.Slerp) serta UI transisi & pengulangan
-    /// saat Raka memilih rebahan pada ChapterTwoFlow.
+    /// saat Azril memilih rebahan pada ChapterTwoFlow.
     ///
     /// [GRAFIKA KOMPUTER]
     /// GetOutOfBed() menginterpolasi posisi kamera dengan Vector3.Lerp dan orientasi kamera dengan
@@ -17,7 +17,7 @@ namespace NoRainbowAfter.AI
     /// </summary>
     public sealed partial class ChapterTwoFlow
     {
-        // Interpolasi posisi dan rotasi kamera selama fade memberi kesan Raka bangkit dari kasur.
+        // Interpolasi posisi dan rotasi kamera selama fade memberi kesan Azril bangkit dari kasur.
         private IEnumerator GetOutOfBed()
         {
             var camera = motor.ViewCamera.transform;
@@ -56,7 +56,7 @@ namespace NoRainbowAfter.AI
 
                 var background = panel.GetComponent<Image>();
                 background.color = new Color(.043f, .057f, .077f, .97f);
-                Label(rect, "Raka rebahan sampai malam.", 52f, 32);
+                Label(rect, "Azril rebahan sampai malam.", 52f, 32);
 
                 var action = new GameObject("Ulangi Chapter 2", typeof(RectTransform), typeof(Image), typeof(Button));
                 var actionRect = action.GetComponent<RectTransform>();

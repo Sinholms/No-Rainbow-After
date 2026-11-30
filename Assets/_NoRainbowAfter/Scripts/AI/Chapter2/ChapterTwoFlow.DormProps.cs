@@ -19,11 +19,11 @@ namespace NoRainbowAfter.AI
             var portrait = Resources.Load<Texture2D>("ChapterTwoArt/T_RakaEllaPhoto");
             if (portrait == null)
             {
-                Debug.LogError("[NRA] Missing the Raka and Ella photograph.", this);
+                Debug.LogError("[NRA] Missing the Azril and Ella photograph.", this);
                 return;
             }
 
-            var photo = new GameObject("Foto Raka dan Ella", typeof(BoxCollider), typeof(SceneInteractable));
+            var photo = new GameObject("Foto Azril dan Ella", typeof(BoxCollider), typeof(SceneInteractable));
             photo.transform.SetParent(laptop.transform.parent, false);
 
             // Di kanan ponsel, di belakang catatan terbuka, tepat di bawah cahaya lampu meja belajar.
@@ -52,15 +52,15 @@ namespace NoRainbowAfter.AI
                 new Vector3(.166f, .013f, .071f), frame);
             PhotoPiece(photo.transform, "Tepi foto", PrimitiveType.Cube, new Vector3(0, 0, -.0135f),
                 new Vector3(.194f, .198f, .004f), border);
-            PhotoPiece(photo.transform, "Cetakan Raka dan Ella", PrimitiveType.Quad, new Vector3(0, .003f, -.016f),
+            PhotoPiece(photo.transform, "Cetakan Azril dan Ella", PrimitiveType.Quad, new Vector3(0, .003f, -.016f),
                 new Vector3(.178f, .178f, 1f), print);
 
             photo.GetComponent<SceneInteractable>().Configure(
                 "INT_C2_PHOTO",
-                "Foto Raka dan Ella",
+                "Foto Azril dan Ella",
                 "Periksa foto",
                 "c2.photo",
-                "Foto Raka dan Ella",
+                "Foto Azril dan Ella",
                 "Di belakang foto ada tulisan tangan Ella: “Wisuda bareng, ya.”",
                 false,
                 portrait);

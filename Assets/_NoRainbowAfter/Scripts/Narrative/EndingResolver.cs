@@ -17,8 +17,8 @@ namespace NoRainbowAfter.Narrative
     }
 
     /// <summary>
-    /// Penentu cabang akhir cerita di Chapter 3 berdasarkan pilihan akhir Raka serta
-    /// apakah Raka sempat mengirim pesan ke Ella pada Chapter 2.
+    /// Penentu cabang akhir cerita di Chapter 3 berdasarkan pilihan akhir Azril serta
+    /// apakah Azril sempat mengirim pesan ke Ella pada Chapter 2.
     /// </summary>
     public static class EndingResolver
     {

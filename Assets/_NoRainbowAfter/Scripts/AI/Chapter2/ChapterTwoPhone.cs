@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace NoRainbowAfter.AI
 {
     /// <summary>
-    /// Properti interaktif tersembunyi ponsel Raka di kamar kos (Chapter 2) untuk membaca
+    /// Properti interaktif tersembunyi ponsel Azril di kamar kos (Chapter 2) untuk membaca
     /// draf pesan kepada Ella dan menentukan cabang menuju Hidden Ending / Bad Ending.
     ///
     /// [GRAFIKA KOMPUTER]

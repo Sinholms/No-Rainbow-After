@@ -62,7 +62,7 @@ namespace NoRainbowAfter.Editor
                 // 2. Warung Sri di awal jalan + lampu warung berkedip.
                 BuildWarung(t, teal, ink, sand, flickerLights, flickerEmissives);
 
-                // 3. Rambu halte & Halte Pasar (Zona Aman + Tas Raka interaktif).
+                // 3. Rambu halte & Halte Pasar (Zona Aman + Tas Azril interaktif).
                 BuildHalteAndSafeZone(street, t, ground, concrete, timber, teal, ink, warm);
 
                 // 4. Peti kayu dan pembatas beton 1.04m sebagai perlindungan dari sorot polisi.
@@ -201,7 +201,7 @@ namespace NoRainbowAfter.Editor
             zone.size = new Vector3(5.5f, 2.6f, 3.15f);
             street.Shelter = zone;
 
-            var bag = Box(stop, "Tas Raka", .50f, .99f, .48f, .50f, .67f, .30f, ink);
+            var bag = Box(stop, "Tas Azril", .50f, .99f, .48f, .50f, .67f, .30f, ink);
             var trinket = Box(bag, "Gantungan reflektor", .34f, -.12f, -.56f, .17f, .14f, .10f, warm, false);
             trinket.localRotation = Quaternion.Euler(0, 0, 45);
             street.Bag = bag.gameObject.AddComponent<SceneInteractable>();
@@ -210,8 +210,8 @@ namespace NoRainbowAfter.Editor
                 "Tas di bangku",
                 "Periksa tas",
                 "c2.bag",
-                "Tas Raka",
-                "Di saku tas Raka ada rekaman lama. Di sela hujan terdengar, ‘Ella … masih …’ lalu suara itu terputus.",
+                "Tas Azril",
+                "Di saku tas Azril ada rekaman lama. Di sela hujan terdengar, ‘Ella … masih …’ lalu suara itu terputus.",
                 true);
         }
 

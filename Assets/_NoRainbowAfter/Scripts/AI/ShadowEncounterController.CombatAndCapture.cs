@@ -167,7 +167,7 @@ namespace NoRainbowAfter.AI
                 player?.SetTransitionLocked(true);
                 captureFeedback?.BeginGrab(transform);
                 SetState(ShadowEncounterState.Grabbed);
-                CueRequested?.Invoke(new NarrativeCue("Raka", "Lepas!", 1.15f, "AUD_C1_GRAB"));
+                CueRequested?.Invoke(new NarrativeCue("Azril", "Lepas!", 1.15f, "AUD_C1_GRAB"));
                 return;
             }
             BeginCheckpointCaught();
@@ -190,7 +190,7 @@ namespace NoRainbowAfter.AI
                 currentBlackoutAlpha = 0f;
                 player?.SetTransitionLocked(false);
                 SetState(ShadowEncounterState.Pursue);
-                CueRequested?.Invoke(new NarrativeCue("Raka", "Aku harus cari tempat sembunyi...", 3f, "AUD_C1_ESCAPE"));
+                CueRequested?.Invoke(new NarrativeCue("Azril", "Aku harus cari tempat sembunyi...", 3f, "AUD_C1_ESCAPE"));
             }
             else
             {
@@ -232,7 +232,7 @@ namespace NoRainbowAfter.AI
                 string caughtLine = shiftedWorld != null && shiftedWorld.Expanded
                     ? "Stresku memuncak..."
                     : "Napas dulu... aku harus menenangkan diri.";
-                CueRequested?.Invoke(new NarrativeCue("Raka", caughtLine, 2.8f, "AUD_C1_CAUGHT"));
+                CueRequested?.Invoke(new NarrativeCue("Azril", caughtLine, 2.8f, "AUD_C1_CAUGHT"));
             }
 
             if (!caughtRestoredPose)

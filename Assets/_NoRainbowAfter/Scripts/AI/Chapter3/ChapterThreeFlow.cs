@@ -343,7 +343,7 @@ namespace NoRainbowAfter.AI
             RemainingSeconds = Mathf.Max(0f, RemainingSeconds - dt);
             RefreshTimerUi();
 
-            // Bertahan sampai waktu habis memilih Hide, termasuk saat Raka masih berada di luar lemari.
+            // Bertahan sampai waktu habis memilih Hide, termasuk saat Azril masih berada di luar lemari.
             if (RemainingSeconds <= 0f)
             {
                 if (HidingWardrobe.Occupied != null)
@@ -691,7 +691,7 @@ namespace NoRainbowAfter.AI
                 return;
             }
 
-            // Monster mengejar Raka. Saat Raka bersembunyi di lemari, monster berpatroli memutari arena.
+            // Monster mengejar Azril. Saat Azril bersembunyi di lemari, monster berpatroli memutari arena.
             Vector3 targetPos = playerPos;
             float speed = chaseSpeed;
 

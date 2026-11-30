@@ -291,7 +291,7 @@ namespace NoRainbowAfter.AI
             director.AdvanceChapterTwo(ChapterTwoBeat.OvertimeRequested);
             interactor.ShowInspection(
                 "Pesan dari tempat kerja",
-                "Raka, malam ini lembur lagi. Naik bus terakhir dari halte pasar, ya.");
+                "Azril, malam ini lembur lagi. Naik bus terakhir dari halte pasar, ya.");
         }
 
         private IEnumerator StayInBed()

@@ -108,7 +108,7 @@ namespace NoRainbowAfter.Player
             }
             FirstPersonFrame frame = input.ReadFrame();
 
-            // Di dalam lemari, Raka tetap boleh menoleh; gerak & jongkok ditahan sampai ia keluar.
+            // Di dalam lemari, Azril tetap boleh menoleh; gerak & jongkok ditahan sampai ia keluar.
             if (IsHiding)
             {
                 frame.Move = Vector2.zero;

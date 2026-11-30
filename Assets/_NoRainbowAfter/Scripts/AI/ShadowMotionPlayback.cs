@@ -195,7 +195,7 @@ namespace NoRainbowAfter.AI
 
         public static ShadowMotionPlayback Attach(Transform wrapper)
         {
-            // Utamakan rig Raka yang terlihat; jangan membuat rig duplikat tersembunyi.
+            // Utamakan rig Azril yang terlihat; jangan membuat rig duplikat tersembunyi.
             foreach (var animator in wrapper.GetComponentsInChildren<Animator>(true))
             {
                 if (animator.runtimeAnimatorController == null || !animator.name.StartsWith("ACT_Shadow_Raka"))

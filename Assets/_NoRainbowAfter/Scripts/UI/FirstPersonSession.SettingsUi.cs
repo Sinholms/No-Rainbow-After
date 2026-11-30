@@ -85,7 +85,7 @@ namespace NoRainbowAfter.UI
                 case "Chapter3":
                     return "BAB III  ·  PERJALANAN";
                 default:
-                    return "BAB I  ·  KOS RAKA";
+                    return "BAB I  ·  KOS AZRIL";
             }
         }
 

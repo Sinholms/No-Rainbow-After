@@ -112,7 +112,7 @@ namespace NoRainbowAfter.AI
                 {
                     wardrobeCuePlayed = true;
                     wardrobeSearchTarget = PickFarthestSearchPoint(wardrobe.transform.position);
-                    CueRequested?.Invoke(new NarrativeCue("Raka", "Jangan bersuara...", 1.5f, "AUD_C1_BREATH"));
+                    CueRequested?.Invoke(new NarrativeCue("Azril", "Jangan bersuara...", 1.5f, "AUD_C1_BREATH"));
                 }
 
                 Vector3 toWardrobe = wardrobe.transform.position - transform.position;
@@ -142,7 +142,7 @@ namespace NoRainbowAfter.AI
             {
                 stateTimer = 0f;
                 wardrobeCuePlayed = false;
-                CueRequested?.Invoke(new NarrativeCue("Raka", "Langkahnya menjauh...", 2.5f, "AUD_C1_HIDE"));
+                CueRequested?.Invoke(new NarrativeCue("Azril", "Langkahnya menjauh...", 2.5f, "AUD_C1_HIDE"));
                 SetState(ShadowEncounterState.HideResolved);
             }
         }

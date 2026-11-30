@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace NoRainbowAfter.Interaction
 {
     /// <summary>
-    /// Minigame mengetik gaya Monkeytype pada laptop di meja belajar Raka (INT_LAPTOP).
+    /// Minigame mengetik gaya Monkeytype pada laptop di meja belajar Azril (INT_LAPTOP).
     /// Dipakai di Chapter 1 ("Kerjakan Tugas" 5 kalimat) maupun Chapter 2 ("Kerjakan esai" 3 bagian).
     ///
     /// [TEKNIS KODING]
@@ -87,7 +87,7 @@ namespace NoRainbowAfter.Interaction
         private AudioClip errorClip;
 
         public string StableId => "INT_LAPTOP";
-        public string DisplayName => "Laptop Raka";
+        public string DisplayName => "Laptop Azril";
         public string Prompt => IsEssayComplete ? null : IsEssay ? "Kerjakan esai" : "Kerjakan Tugas";
 
         public bool IsActive { get; private set; }

@@ -41,7 +41,7 @@ namespace NoRainbowAfter.AI
                 return;
             }
 
-            // Catat apakah Shadow melihat Raka di depan lemari sebelum memindahkannya ke dalam.
+            // Catat apakah Shadow melihat Azril di depan lemari sebelum memindahkannya ke dalam.
             var monster = FindAnyObjectByType<ShadowEncounterController>();
             bool spotted = monster != null &&
                            monster.State == ShadowEncounterState.Pursue &&

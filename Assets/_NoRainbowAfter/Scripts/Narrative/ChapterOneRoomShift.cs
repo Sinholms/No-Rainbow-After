@@ -6,7 +6,7 @@ using UnityEngine.UI;
 namespace NoRainbowAfter.Narrative
 {
     /// <summary>
-    /// Saat Raka pertama kali kembali dari lorong di Chapter 1, event LoopChanged memicu
+    /// Saat Azril pertama kali kembali dari lorong di Chapter 1, event LoopChanged memicu
     /// perubahan suasana kamar: layar digelapkan sejenak untuk menyembunyikan pergantian perabot dan cahaya.
     ///
     /// [GRAFIKA KOMPUTER]

@@ -8,7 +8,7 @@ namespace NoRainbowAfter.AI
     ///
     /// [TEKNIS KODING]
     /// Mengimplementasikan interface IInteractable supaya sistem raycast PlayerInteractor
-    /// hanya menampilkan prompt "Naik bus" saat Raka sudah mencapai zona aman halte (AtShelter)
+    /// hanya menampilkan prompt "Naik bus" saat Azril sudah mencapai zona aman halte (AtShelter)
     /// dan belum menaiki bus (!Boarded).
     /// </summary>
     public sealed class ChapterTwoBusDoor : MonoBehaviour, IInteractable
