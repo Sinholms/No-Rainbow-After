@@ -10,6 +10,7 @@ namespace NoRainbowAfter.Core
     {
         Boot,
         MainMenu,
+        Prologue,
         Credits,
         FirstPersonTest,
         Chapter1,

@@ -81,11 +81,11 @@ namespace NoRainbowAfter.UI
             switch (chapterDirector.State.ActiveChapter)
             {
                 case "Chapter2":
-                    return "BAB II  ·  PASAR MALAM";
+                    return "Chapter 2 - Andaikan";
                 case "Chapter3":
-                    return "BAB III  ·  PERJALANAN";
+                    return "Chapter 3 - Pergi";
                 default:
-                    return "BAB I  ·  KOS AZRIL";
+                    return "Chapter 1 - Tidak Mungkin";
             }
         }
 
