@@ -25,19 +25,32 @@ Game horor psikologis *first-person* (FPP) untuk platform **Windows x64** yang d
 
 ---
 
+## Menelusuri Mekanik Permainan
+
+| Mekanik | Mulai membaca di sini |
+| :--- | :--- |
+| Gerak Azril, jongkok, dan kendali saat bersembunyi | [FirstPersonPlayer.cs](Assets/_NoRainbowAfter/Scripts/Player/FirstPersonPlayer.cs) dan [FirstPersonMotor.cs](Assets/_NoRainbowAfter/Scripts/Player/FirstPersonMotor.cs) |
+| Masuk lemari dan menghindari Shadow | [HidingWardrobe.cs](Assets/_NoRainbowAfter/Scripts/AI/HidingWardrobe.cs) lalu [ShadowEncounterController.cs](Assets/_NoRainbowAfter/Scripts/AI/ShadowEncounterController.cs) |
+| Cincin napas dan pemulihan stres | [BreathingMinigame.cs](Assets/_NoRainbowAfter/Scripts/Player/BreathingMinigame.cs) |
+| Sorot polisi, perlindungan di balik benda, dan checkpoint | [ChapterTwoSpotlightEncounter.cs](Assets/_NoRainbowAfter/Scripts/AI/Chapter2/ChapterTwoSpotlightEncounter.cs) dan [ChapterTwoStreet.cs](Assets/_NoRainbowAfter/Scripts/AI/Chapter2/ChapterTwoStreet.cs) |
+| Pengejaran di parkiran, grapple QTE, dan penentuan ending | [ChapterThreeFlow.cs](Assets/_NoRainbowAfter/Scripts/AI/Chapter3/ChapterThreeFlow.cs) dan [EndingResolver.cs](Assets/_NoRainbowAfter/Scripts/Narrative/EndingResolver.cs) |
+
+Alat Unity untuk membuat ulang jalan Bab 2, arena Bab 3, dan prefab karakter ada di [folder Editor](Assets/_NoRainbowAfter/Editor). Scene dan prefab hasilnya sudah tersedia saat proyek dibuka.
+
+---
+
 ## Cara Menjalankan & Testing Scene
 
 1. Buka *scene* `Assets/_NoRainbowAfter/Scenes/Boot.unity` lalu tekan **Play**.
-2. Pilih **Mulai Baru** untuk menjalankan alur cerita penuh dari prolog hingga *gameplay* utama di `MasterGameplay`.
+2. Pilih **Mulai Baru** untuk menjalankan alur cerita penuh mulai dari `Chapter1` hingga `Chapter3`.
 
 Untuk pengujian langsung per bab tanpa mengulang dari awal, buka salah satu *scene* berikut di folder `Assets/_NoRainbowAfter/Scenes/`:
 
 | Scene | Keterangan |
 | :--- | :--- |
-| `MasterGameplay` | Alur cerita lengkap dari prolog hingga akhir. |
-| `Chapter1` | Mulai langsung di kamar kos pada awal Chapter 1. |
-| `Chapter2` | Mulai di kamar kos dengan objektif esai dan HP Ella siap dimainkan. |
-| `Chapter3` | Mulai alur Chapter 3 *(pengejaran Shadow Monster & mekanik grapple)*. |
+| `Chapter1` | Mulai langsung di kamar kos pada awal Chapter 1 dan berlanjut ke Chapter 2. |
+| `Chapter2` | Mulai di kamar kos dengan objektif esai dan HP Ella siap dimainkan, lalu berlanjut ke Chapter 3. |
+| `Chapter3` | Mulai alur Chapter 3 *(pengejaran Shadow Monster, mekanik grapple QTE, & Calm-Approach)*. |
 | `FirstPersonTest` | *Scene* pengujian mekanik dasar FPP dan pergerakan. |
 
 > **Catatan:** *Clue* yang dikumpulkan pada *scene* pengujian per bab hanya berlaku selama sesi **Play** berlangsung.
