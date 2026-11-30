@@ -480,13 +480,21 @@ namespace NoRainbowAfter.AI
             EndGrappleState();
             monsterStunTimer = escapeStunDuration;
 
-            // Dorong monster mundur agar Azril punya ruang untuk kabur selama 3 detik stun
+            // Dorong monster mundur agar Azril punya ruang untuk kabur selama 3 detik stun,
+            // lalu snap ke NavMesh agar dorongan tidak pernah melempar monster keluar arena.
             if (monsterObject != null && monsterController != null && motor != null)
             {
                 Vector3 pushDir = monsterObject.transform.position - motor.transform.position;
                 pushDir.y = 0f;
                 if (pushDir.sqrMagnitude < 0.001f) pushDir = -motor.transform.forward;
                 monsterController.Move(pushDir.normalized * 2.4f);
+
+                if (NavMesh.SamplePosition(monsterObject.transform.position, out NavMeshHit safeHit, 4f, NavMesh.AllAreas))
+                {
+                    monsterController.enabled = false;
+                    monsterObject.transform.position = safeHit.position;
+                    monsterController.enabled = true;
+                }
             }
 
             // Setelah berhasil lepas 2 kali, Azril sadar cara menghadapinya tanpa panik

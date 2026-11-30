@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.UI;
 
 namespace NoRainbowAfter.AI
@@ -18,10 +19,12 @@ namespace NoRainbowAfter.AI
 
             Vector3 spawnPos = arena.MonsterSpawn != null
                 ? arena.MonsterSpawn.position
-                : arena.transform.position + new Vector3(0f, 0.12f, 19.5f);
+                : arena.transform.position + new Vector3(0f, 0.02f, 8.5f);
             Quaternion spawnRot = arena.MonsterSpawn != null
                 ? arena.MonsterSpawn.rotation
                 : Quaternion.Euler(0f, 180f, 0f);
+
+            spawnPos = ResolveClearMonsterSpawn(spawnPos);
 
             monsterObject = new GameObject("C3_ShadowMonster", typeof(CharacterController));
             monsterObject.transform.SetPositionAndRotation(spawnPos, spawnRot);
@@ -68,6 +71,52 @@ namespace NoRainbowAfter.AI
                 monsterVisual.SetVisible(true);
                 monsterVisual.ResetPostureImmediate();
             }
+            else
+            {
+                Debug.LogError("[NRA] Chapter 3 monster spawned without visual prefab!", this);
+            }
+        }
+
+        private Vector3 ResolveClearMonsterSpawn(Vector3 preferred)
+        {
+            Vector3 arenaOrigin = arena != null ? arena.transform.position : Vector3.zero;
+            Vector3[] candidates =
+            {
+                preferred,
+                arenaOrigin + new Vector3(0f, 0.02f, 8.5f),
+                arenaOrigin + new Vector3(0f, 0.02f, 2.0f),
+                arenaOrigin + new Vector3(0f, 0.02f, -4.0f)
+            };
+
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                Vector3 candidate = candidates[i];
+                if (NavMesh.SamplePosition(candidate, out NavMeshHit navHit, 8f, NavMesh.AllAreas))
+                {
+                    candidate = navHit.position;
+                }
+
+                Vector3 p0 = candidate + Vector3.up * 0.42f;
+                Vector3 p1 = candidate + Vector3.up * 1.62f;
+                Collider[] overlaps = Physics.OverlapCapsule(p0, p1, 0.34f, ~0, QueryTriggerInteraction.Ignore);
+                bool blocked = false;
+                for (int j = 0; j < overlaps.Length; j++)
+                {
+                    if (overlaps[j] == null) continue;
+                    if (motor != null && overlaps[j].transform.IsChildOf(motor.transform)) continue;
+                    blocked = true;
+                    break;
+                }
+
+                if (!blocked)
+                {
+                    return candidate;
+                }
+            }
+
+            return NavMesh.SamplePosition(preferred, out NavMeshHit fallbackHit, 12f, NavMesh.AllAreas)
+                ? fallbackHit.position
+                : preferred;
         }
 
         private void StartChaseAudio()

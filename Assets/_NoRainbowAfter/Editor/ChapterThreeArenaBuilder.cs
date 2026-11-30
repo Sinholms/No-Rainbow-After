@@ -73,6 +73,7 @@ namespace NoRainbowAfter.Editor
 
                 var entryDoor = BuildEntryCorridorAndDoor(root.transform, mats, flickerLights, flickerEmissives);
                 var propsRoot = BuildEnvironmentProps(root.transform, mats, hazardLights);
+                BuildChapterMemoryChaosProps(propsRoot.transform, mats);
                 var patrolPoints = BuildWardrobes(root.transform, flickerLights, flickerEmissives, out var wardrobesRoot);
                 BuildCeilingLights(root.transform, envInstance, flickerLights, flickerEmissives);
                 AddBasementVolume(root.transform);
@@ -83,9 +84,10 @@ namespace NoRainbowAfter.Editor
                 playerSpawn.localPosition = new Vector3(0f, 0.08f, SouthWallZ - CorridorLength + 2.0f);
                 playerSpawn.localRotation = Quaternion.identity;
 
+                // Monster spawn di jalur tengah terbuka (jauh dari seluruh lemari, pilar, dan properti).
                 var monsterSpawn = new GameObject("C3_MonsterSpawn").transform;
                 monsterSpawn.SetParent(root.transform, false);
-                monsterSpawn.localPosition = new Vector3(0f, 0.12f, 18.5f);
+                monsterSpawn.localPosition = new Vector3(0f, 0.02f, 8.5f);
                 monsterSpawn.localRotation = Quaternion.Euler(0f, 180f, 0f);
 
                 arena.PlayerSpawn = playerSpawn;
@@ -371,12 +373,185 @@ namespace NoRainbowAfter.Editor
             return propsRoot;
         }
 
-        private static void PlacePropWithBoundsCollider(
+        /// <summary>
+        /// Memasukkan potongan kenangan dari Chapter 1 & Chapter 2 (laptop, tas Azril, disarray kamar kos,
+        /// halte pasar, lapak terguling, muatan pasar, foto wisuda, dan puluhan lembar kertas/slip berserakan)
+        /// untuk menciptakan nuansa psikologis yang kacau namun tetap menjaga koridor kejar tengah bersih.
+        /// </summary>
+        private static void BuildChapterMemoryChaosProps(Transform propsRoot, Dictionary<string, Material> mats)
+        {
+            var chaosRoot = new GameObject("C3_MemoryChaos");
+            chaosRoot.transform.SetParent(propsRoot, false);
+
+            // 1. Aset Chapter 2 (punya BoxCollider bersih untuk NavMesh obstacle, ditaruh di sayap luar arena).
+            PlacePropWithBoundsCollider(
+                chaosRoot.transform,
+                "C3_C2_HaltePasar",
+                "Assets/_NoRainbowAfter/Art/Models/Environment/ChapterTwo/HaltePasar.fbx",
+                new Vector3(19.2f, 0f, -15.5f),
+                -115f,
+                0.88f);
+
+            PlacePropWithBoundsCollider(
+                chaosRoot.transform,
+                "C3_C2_LapakBumbu_Tilted",
+                "Assets/_NoRainbowAfter/Art/Models/Environment/ChapterTwo/LapakBumbu.fbx",
+                new Vector3(-19.2f, 0f, 2.8f),
+                68f,
+                0.85f,
+                new Vector3(0f, 68f, 14f));
+
+            PlacePropWithBoundsCollider(
+                chaosRoot.transform,
+                "C3_C2_LapakIkan_Tilted",
+                "Assets/_NoRainbowAfter/Art/Models/Environment/ChapterTwo/LapakIkan.fbx",
+                new Vector3(18.6f, 0f, 3.2f),
+                -74f,
+                0.85f,
+                new Vector3(0f, -74f, -11f));
+
+            PlacePropWithBoundsCollider(
+                chaosRoot.transform,
+                "C3_C2_MuatanPasar_1",
+                "Assets/_NoRainbowAfter/Art/Models/Environment/ChapterTwo/MuatanPasar.fbx",
+                new Vector3(-12.6f, 0f, 12.2f),
+                32f,
+                0.95f);
+
+            PlacePropWithBoundsCollider(
+                chaosRoot.transform,
+                "C3_C2_MuatanPasar_2",
+                "Assets/_NoRainbowAfter/Art/Models/Environment/ChapterTwo/MuatanPasar.fbx",
+                new Vector3(12.8f, 0f, -11.4f),
+                -48f,
+                0.92f);
+
+            // 2. Properti kacau Chapter 1 & 2 tanpa collider agar pemain/monster tidak pernah tersangkut.
+            PlaceDecorativeProp(
+                chaosRoot.transform,
+                "C3_C2_TasAzril_1",
+                "Assets/_NoRainbowAfter/Art/Models/Environment/ChapterTwo/TasRaka.fbx",
+                new Vector3(-8.8f, 0f, -13.6f),
+                new Vector3(14f, 42f, -22f),
+                1.05f);
+            PlaceDecorativeProp(
+                chaosRoot.transform,
+                "C3_C2_TasAzril_2",
+                "Assets/_NoRainbowAfter/Art/Models/Environment/ChapterTwo/TasRaka.fbx",
+                new Vector3(9.4f, 0f, 2.4f),
+                new Vector3(-18f, -118f, 34f),
+                1.0f);
+
+            PlaceDecorativeProp(
+                chaosRoot.transform,
+                "C3_C1_Laptop_1",
+                "Assets/_NoRainbowAfter/Art/Models/Props/PROP_RakaLaptop.fbx",
+                new Vector3(-9.2f, 0.02f, -10.8f),
+                new Vector3(0f, 35f, 8f),
+                1.15f);
+            PlaceDecorativeProp(
+                chaosRoot.transform,
+                "C3_C1_Laptop_2",
+                "Assets/_NoRainbowAfter/Art/Models/Props/PROP_RakaLaptop.fbx",
+                new Vector3(9.8f, 0.02f, 11.2f),
+                new Vector3(6f, -142f, -12f),
+                1.12f);
+
+            var disarraySpots = new (Vector3 pos, float yaw)[]
+            {
+                (new Vector3( -8.5f, 0f, -12.0f),   25f),
+                (new Vector3(  8.8f, 0f,  -9.8f),  145f),
+                (new Vector3( -9.4f, 0f,   2.2f),  -62f),
+                (new Vector3(  9.2f, 0f,   9.6f),  112f),
+                (new Vector3( -4.2f, 0f, -21.2f),   15f),
+                (new Vector3(  5.2f, 0f,  15.5f), -130f),
+            };
+            for (int i = 0; i < disarraySpots.Length; i++)
+            {
+                PlaceDecorativeProp(
+                    chaosRoot.transform,
+                    $"C3_C1_RoomDisarray_{i + 1}",
+                    "Assets/_NoRainbowAfter/Art/Models/Environment/ENV_C1_RoomDisarray.fbx",
+                    disarraySpots[i].pos,
+                    new Vector3(0f, disarraySpots[i].yaw, 0f),
+                    1.0f);
+            }
+
+            // 3. Foto wisuda Azril & Ella terjatuh miring di lantai.
+            var portrait = Resources.Load<Texture2D>("ChapterTwoArt/T_RakaEllaPhoto");
+            if (portrait != null)
+            {
+                var photoMat = CreateOrUpdateMat("C3_FallenPhoto", Shader.Find("Universal Render Pipeline/Lit"),
+                    new Color(0.55f, 0.58f, 0.62f), 0.25f, 0f, null, null, 0f, 1f);
+                photoMat.SetTexture("_BaseMap", portrait);
+                EditorUtility.SetDirty(photoMat);
+
+                var photoSpots = new (Vector3 pos, float yaw)[]
+                {
+                    (new Vector3( 2.1f, 0.015f, -21.8f),  28f),
+                    (new Vector3(-9.6f, 0.015f, -11.4f), -54f),
+                    (new Vector3( 9.5f, 0.015f,  11.8f), 118f),
+                };
+                for (int i = 0; i < photoSpots.Length; i++)
+                {
+                    var photo = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                    photo.name = $"C3_FallenGraduationPhoto_{i + 1}";
+                    photo.transform.SetParent(chaosRoot.transform, false);
+                    photo.transform.localPosition = photoSpots[i].pos;
+                    photo.transform.localRotation = Quaternion.Euler(90f, photoSpots[i].yaw, 0f);
+                    photo.transform.localScale = new Vector3(0.32f, 0.32f, 1f);
+                    Object.DestroyImmediate(photo.GetComponent<Collider>());
+                    photo.GetComponent<Renderer>().sharedMaterial = photoMat;
+                }
+            }
+
+            // 4. Hujan kertas & catatan berserakan kacau di seluruh lantai basemen & lorong (0 collider).
+            var paperMatA = AssetDatabase.LoadAssetAtPath<Material>("Assets/_NoRainbowAfter/Art/Materials/KosAtmosphere/MAT_H_Paper.mat");
+            var paperMatB = AssetDatabase.LoadAssetAtPath<Material>("Assets/_NoRainbowAfter/Art/Materials/ChapterTwo/C2_Paper.mat");
+            if (paperMatA == null) paperMatA = mats["C3_LanePaint"];
+            if (paperMatB == null) paperMatB = paperMatA;
+
+            var rng = new System.Random(202612);
+            const int totalPapers = 95;
+            for (int i = 0; i < totalPapers; i++)
+            {
+                float px;
+                float pz;
+                if (i < 10)
+                {
+                    px = ((float)rng.NextDouble() * 2f - 1f) * 1.15f;
+                    pz = SouthWallZ - 1.2f - (float)rng.NextDouble() * (CorridorLength - 2.6f);
+                }
+                else
+                {
+                    px = ((float)rng.NextDouble() * 2f - 1f) * 21.5f;
+                    pz = ((float)rng.NextDouble() * 2f - 1f) * 21.5f;
+                }
+
+                float py = 0.012f + (float)rng.NextDouble() * 0.014f;
+                float yaw = (float)rng.NextDouble() * 360f;
+                float tiltX = 90f + ((float)rng.NextDouble() * 2f - 1f) * 7f;
+                float tiltZ = ((float)rng.NextDouble() * 2f - 1f) * 7f;
+                float w = 0.20f + (float)rng.NextDouble() * 0.14f;
+                float h = 0.28f + (float)rng.NextDouble() * 0.16f;
+
+                var sheet = GameObject.CreatePrimitive(PrimitiveType.Quad);
+                sheet.name = $"C3_ChaosPaper_{i + 1:00}";
+                sheet.transform.SetParent(chaosRoot.transform, false);
+                sheet.transform.localPosition = new Vector3(px, py, pz);
+                sheet.transform.localRotation = Quaternion.Euler(tiltX, yaw, tiltZ);
+                sheet.transform.localScale = new Vector3(w, h, 1f);
+                Object.DestroyImmediate(sheet.GetComponent<Collider>());
+                sheet.GetComponent<Renderer>().sharedMaterial = (i % 2 == 0) ? paperMatA : paperMatB;
+            }
+        }
+
+        private static void PlaceDecorativeProp(
             Transform parent,
             string instanceName,
             string assetPath,
             Vector3 localPos,
-            float yaw,
+            Vector3 eulerAngles,
             float uniformScale)
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
@@ -388,7 +563,38 @@ namespace NoRainbowAfter.Editor
             var holder = new GameObject(instanceName);
             holder.transform.SetParent(parent, false);
             holder.transform.localPosition = localPos;
-            holder.transform.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            holder.transform.localRotation = Quaternion.Euler(eulerAngles);
+
+            var visual = (GameObject)PrefabUtility.InstantiatePrefab(asset, holder.transform);
+            visual.transform.localPosition = Vector3.zero;
+            visual.transform.localRotation = Quaternion.identity;
+            visual.transform.localScale = Vector3.one * uniformScale;
+
+            foreach (var col in visual.GetComponentsInChildren<Collider>(true))
+            {
+                Object.DestroyImmediate(col);
+            }
+        }
+
+        private static void PlacePropWithBoundsCollider(
+            Transform parent,
+            string instanceName,
+            string assetPath,
+            Vector3 localPos,
+            float yaw,
+            float uniformScale,
+            Vector3? customEuler = null)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(assetPath);
+            if (asset == null)
+            {
+                return;
+            }
+
+            var holder = new GameObject(instanceName);
+            holder.transform.SetParent(parent, false);
+            holder.transform.localPosition = localPos;
+            holder.transform.localRotation = Quaternion.Euler(customEuler ?? new Vector3(0f, yaw, 0f));
 
             var visual = (GameObject)PrefabUtility.InstantiatePrefab(asset, holder.transform);
             visual.transform.localPosition = Vector3.zero;
@@ -428,6 +634,21 @@ namespace NoRainbowAfter.Editor
                     Mathf.Max(0.4f, combined.size.y),
                     Mathf.Max(0.4f, combined.size.z));
                 holder.transform.localRotation = savedRot;
+
+                // Bila ada kemiringan customEuler (tilted), sesuaikan ketinggian holder agar sudut terbawah tetap menapak lantai.
+                if (customEuler.HasValue)
+                {
+                    Bounds tilted = renderers[0].bounds;
+                    for (int i = 1; i < renderers.Length; i++)
+                    {
+                        tilted.Encapsulate(renderers[i].bounds);
+                    }
+                    float tiltLift = -tilted.min.y;
+                    if (Mathf.Abs(tiltLift) > 0.005f)
+                    {
+                        holder.transform.localPosition += new Vector3(0f, tiltLift, 0f);
+                    }
+                }
             }
         }
 
@@ -468,7 +689,7 @@ namespace NoRainbowAfter.Editor
                 (new Vector3( 15.5f, 0f, -15.5f),  -45f),
                 (new Vector3( 16.5f, 0f,   5.5f), -110f),
                 (new Vector3(-16.5f, 0f,   6.5f),  110f),
-                (new Vector3(  0.0f, 0f,  18.5f),  180f),
+                (new Vector3(  0.0f, 0f,  19.5f),  180f),
                 (new Vector3( -7.5f, 0f, -19.0f),   20f),
             };
 
