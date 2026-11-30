@@ -293,8 +293,8 @@ namespace NoRainbowAfter.AI
             {
                 arrivalNarrated = true;
                 GetComponent<SubtitlePlaceholder>()?.ClearQueuedCues();
-                director.RequestNarrativeCue(new NarrativeCue("Raka", "Aku di mana? Kenapa aku bisa di sini?", 3.4f, "AUD_C1_CORRIDOR_ARRIVAL"));
-                director.RequestNarrativeCue(new NarrativeCue("Raka", "Aku harus menemukan jalan keluar dan pergi kerja.", 3.6f, "AUD_C1_CORRIDOR_FIND_EXIT"));
+                director.RequestNarrativeCue(new NarrativeCue("Azril", "Aku di mana? Kenapa aku bisa di sini?", 3.4f, "AUD_C1_CORRIDOR_ARRIVAL"));
+                director.RequestNarrativeCue(new NarrativeCue("Azril", "Aku harus menemukan jalan keluar dan pergi kerja.", 3.6f, "AUD_C1_CORRIDOR_FIND_EXIT"));
             }
         }
 

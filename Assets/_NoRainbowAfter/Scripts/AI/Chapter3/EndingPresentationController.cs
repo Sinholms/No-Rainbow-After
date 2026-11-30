@@ -85,13 +85,13 @@ namespace NoRainbowAfter.AI
             bodyText.text = ending switch
             {
                 StoryEnding.Good =>
-                    "Raka berhenti berlari dan menatap bayangan itu tanpa bersembunyi lagi.\n\n" +
-                    "Rasa bersalah yang ia pendam perlahan menemukan jalan pulang. Bulan demi bulan berlalu, Raka kembali menghadiri kelas, menyelesaikan kuliahnya hingga hari wisuda, dan di antara tumpukan ucapan selamat ia menemukan sepucuk surat tanpa nama dari Ella.",
+                    "Azril berhenti berlari dan menatap bayangan itu tanpa bersembunyi lagi.\n\n" +
+                    "Rasa bersalah yang ia pendam perlahan menemukan jalan pulang. Bulan demi bulan berlalu, Azril kembali menghadiri kelas, menyelesaikan kuliahnya hingga hari wisuda, dan di antara tumpukan ucapan selamat ia menemukan sepucuk surat di antara hadiah yang ia terima.",
                 StoryEnding.Hidden =>
                     "Dua menit penuh rasa takut berakhir di balik kegelapan.\n\n" +
-                    "Raka tidak sanggup menghadapi bayangan itu, tetapi pesan yang sempat ia kirim ke ponsel Ella di malam sebelum lembur ternyata bergetar dengan balasan baru. Di ujung pesan itu terungkap bahwa Ella ternyata masih hidup dan baru saja sadar.",
+                    "Azril tidak sanggup menghadapi bayangan itu, tetapi pesan yang sempat ia kirim ke ponsel Ella di malam sebelum lembur ternyata bergetar dengan balasan baru. Di ujung pesan itu terungkap bahwa Ella ternyata masih hidup dan baru saja sadar.",
                 _ =>
-                    "Raka terus bersembunyi hingga suara langkah itu lenyap bersama waktu.\n\n" +
+                    "Azril terus bersembunyi hingga suara langkah itu lenyap bersama waktu.\n\n" +
                     "Ponsel di kamar kos tetap sepi, hanya menyisakan satu pesan terakhir dari Bayu yang tak pernah sempat terjawab. Kabur dari trauma hanya meninggalkan keheningan yang semakin dalam."
             };
             bodyText.color = new Color(0.86f, 0.90f, 0.90f, 0f);

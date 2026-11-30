@@ -59,10 +59,23 @@ namespace NoRainbowAfter.AI
         [Header("Staging & movement (metres, seconds)")]
         [SerializeField] private Vector3 dormantPosition = new Vector3(90f, 0.12f, -1.65f);
         [SerializeField, Min(0.2f)] private float spawnHoldDuration = 1.15f;
-        [SerializeField, Min(0.5f)] private float pursueSpeed = 2.15f;
-        [SerializeField, Min(0.5f)] private float searchPassSpeed = 2.35f;
+        [SerializeField, Min(0f)] private float pursueSpeed = 2.15f;
+        [SerializeField, Min(0f)] private float searchPassSpeed = 2.35f;
         [SerializeField, Min(0.5f)] private float turnSpeedDegrees = 320f;
         [SerializeField] private float gravity = -20f;
+
+        [Header("Proximity audio")]
+        [SerializeField] private AudioClip footstepClip;
+        [SerializeField] private AudioClip whisperClip;
+        [SerializeField, Min(0.3f)] private float strideLength = 1.15f;
+        [SerializeField, Min(0.5f)] private float minAudioDistance = 2.5f;
+        [SerializeField, Min(2.0f)] private float maxAudioDistance = 22.0f;
+        [SerializeField, Range(0f, 1f)] private float maxFootstepVolume = 1.0f;
+        [SerializeField, Range(0f, 1f)] private float maxWhisperVolume = 0.75f;
+
+        private AudioSource footstepSource;
+        private AudioSource whisperSource;
+        private float stepDistance;
 
         [Header("Fight / Hide / Caught rules")]
         [SerializeField, Min(1.1f)] private float fightRange = 2.75f;
@@ -84,6 +97,10 @@ namespace NoRainbowAfter.AI
         private bool escapeUsed;
         private ChapterOneCorridorShift shiftedWorld;
         private float wardrobeHideTime;
+        [SerializeField, Min(0.5f)] private float wardrobeInspectDuration = 1.6f;
+        [SerializeField, Min(3.0f)] private float wardrobeTotalHideDuration = 6.5f;
+        private Vector3 wardrobeSearchTarget;
+        private bool wardrobeCuePlayed;
         private FirstPersonCaptureFeedback captureFeedback;
         private bool grabWillEscape;
 
@@ -175,6 +192,16 @@ namespace NoRainbowAfter.AI
             BuildRuntimeUi();
             captureFeedback = gameObject.AddComponent<FirstPersonCaptureFeedback>();
             captureFeedback.Configure(motor);
+            footstepSource = gameObject.AddComponent<AudioSource>();
+            footstepSource.playOnAwake = false;
+            footstepSource.loop = false;
+
+            whisperSource = gameObject.AddComponent<AudioSource>();
+            whisperSource.playOnAwake = false;
+            whisperSource.loop = true;
+
+            if (footstepClip == null) footstepClip = Resources.Load<AudioClip>("Audio/step");
+            if (whisperClip == null) whisperClip = Resources.Load<AudioClip>("Audio/waswes");
             SetMonsterActiveInWorld(false, dormantPosition, Quaternion.Euler(0f, 180f, 0f));
         }
 
@@ -235,6 +262,7 @@ namespace NoRainbowAfter.AI
                 Destroy(uiCanvas.gameObject);
             }
         }
+        
 
         private void BindEvents()
         {
@@ -331,10 +359,16 @@ namespace NoRainbowAfter.AI
             bool suspended = player != null && (player.IsPaused || player.IsInspecting || player.IsUsingLaptop);
             if (suspended)
             {
+                if (whisperSource != null && whisperSource.isPlaying)
+                {
+                    whisperSource.Pause();
+                }
                 captureFeedback?.Tick(0f, true, 0f);
                 RefreshUi();
                 return;
             }
+            if (whisperSource != null && whisperClip != null && !whisperSource.isPlaying && State != ShadowEncounterState.Dormant)
+                whisperSource.UnPause();
 
             float dt = Mathf.Clamp(deltaTime, 0f, 0.1f);
             captureFeedback?.Tick(dt, false, State == ShadowEncounterState.Grabbed ? stateTimer / GrabDuration : 0f);

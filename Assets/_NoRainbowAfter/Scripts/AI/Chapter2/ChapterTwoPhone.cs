@@ -42,7 +42,7 @@ namespace NoRainbowAfter.AI
         private bool sent;
 
         public string StableId => "INT_C2_PHONE";
-        public string DisplayName => "Ponsel Raka";
+        public string DisplayName => "Ponsel Azril";
         public string Prompt => null;
 
         public void SetFocused(bool focused) { }
@@ -53,7 +53,7 @@ namespace NoRainbowAfter.AI
 
         public static ChapterTwoPhone Create(Transform laptop, FirstPersonPlayer owner, Func<bool> onSend, Action onReadDraft)
         {
-            var prop = new GameObject("C2 Raka Phone", typeof(BoxCollider), typeof(ChapterTwoPhone));
+            var prop = new GameObject("C2 Phone", typeof(BoxCollider), typeof(ChapterTwoPhone));
             prop.transform.SetParent(laptop.parent, false);
             prop.transform.SetPositionAndRotation(laptop.position + new Vector3(.30f, 0f, -.01f), Quaternion.Euler(0f, 12f, 0f));
 
@@ -199,7 +199,7 @@ namespace NoRainbowAfter.AI
             var bubble = Panel(frame, "Sent Message", new Vector2(53f, -254f), new Vector2(598f, 168f),
                 new Color(.115f, .223f, .22f));
             sentPanel = bubble.gameObject;
-            var sender = Label(bubble, "Sender", "Raka", new Vector2(0f, 58f), new Vector2(550f, 28f), 19, TextAnchor.MiddleLeft);
+            var sender = Label(bubble, "Sender", "Azril", new Vector2(0f, 58f), new Vector2(550f, 28f), 19, TextAnchor.MiddleLeft);
             sender.color = new Color(.61f, .75f, .77f);
             Label(bubble, "Message", Draft, new Vector2(0f, 6f), new Vector2(550f, 76f), 24, TextAnchor.MiddleLeft);
             var status = Label(bubble, "Send Status", "✓", new Vector2(252f, -56f), new Vector2(46f, 25f), 20, TextAnchor.MiddleRight);

@@ -187,7 +187,6 @@ namespace NoRainbowAfter.Narrative
             }
 
             SetStressFloor(activeChapter == 1 ? 1 : 2);
-
             foreach (var target in FindObjectsByType<SceneInteractable>(FindObjectsInactive.Include))
             {
                 if (target.gameObject.scene == gameObject.scene && target.StableId == "INT_OVERTIME")
@@ -200,7 +199,7 @@ namespace NoRainbowAfter.Narrative
 
             if (activeChapter == 1)
             {
-                Complete("C1-01", "Raka", "Hari ini aku harus berangkat.", "c1_wake");
+                Complete("C1-01", "Azril", "Hari ini aku harus berangkat.", "c1_wake");
                 return;
             }
 
@@ -212,7 +211,12 @@ namespace NoRainbowAfter.Narrative
             }
             else
             {
+                State.Chapter2Beat = ChapterTwoBeat.BoardedBus;
                 State.ActiveChapter = "Chapter3";
+                if (PreviewChapter == 3)
+                {
+                    ChapterThreeTransitionRequested?.Invoke();
+                }
             }
         }
 
@@ -294,7 +298,7 @@ namespace NoRainbowAfter.Narrative
                 return;
             }
             State.AddClue("CLUE_02");
-            Complete("C1-03", "Raka", "Lembur lagi. Aku hampir lupa.", "c1_slip");
+            Complete("C1-03", "Azril", "Lembur lagi. Aku hampir lupa.", "c1_slip");
             TryBeginEncounter();
         }
 
@@ -350,7 +354,7 @@ namespace NoRainbowAfter.Narrative
                 if (BeatIndex == 1)
                 {
                     overtimeSlip?.SetAvailable(true);
-                    Complete("C1-02", "Raka", "Ada yang berubah di kamar ini.", "c1_loop");
+                    Complete("C1-02", "Azril", "Ada yang berubah di kamar ini.", "c1_loop");
                 }
             }
         }
@@ -374,7 +378,7 @@ namespace NoRainbowAfter.Narrative
             var provider = encounter;
             if (BeatIndex == 3)
             {
-                Complete("C1-04", "Raka", "Siapa di sana?", "AUD_C1_SHADOW");
+                Complete("C1-04", "Azril", "Siapa di sana?", "AUD_C1_SHADOW");
             }
             if (isActiveAndEnabled && token == generation && ReferenceEquals(provider, encounter))
             {
@@ -392,7 +396,7 @@ namespace NoRainbowAfter.Narrative
             }
             resolved = true;
             State.Chapter1Response = response;
-            Complete("C1-05", "Raka", response == EncounterResponse.Fight ? "Bayangan itu..." : "Sudah pergi?", "c1_resolve");
+            Complete("C1-05", "Azril", response == EncounterResponse.Fight ? "Bayangan itu..." : "Sudah pergi?", "c1_resolve");
             if (!isActiveAndEnabled || token != generation)
             {
                 return;
