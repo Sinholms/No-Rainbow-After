@@ -289,9 +289,16 @@ namespace NoRainbowAfter.AI
                 return;
             }
             director.AdvanceChapterTwo(ChapterTwoBeat.OvertimeRequested);
-            interactor.ShowInspection(
-                "Pesan dari tempat kerja",
-                "Azril, malam ini lembur lagi. Naik bus terakhir dari halte pasar, ya.");
+            const string sender = "Pesan dari tempat kerja";
+            const string body = "Azril, malam ini lembur lagi. Naik bus terakhir dari halte pasar, ya.";
+            if (phone != null)
+            {
+                phone.ShowOvertimeNotification(sender, body);
+            }
+            else
+            {
+                interactor.ShowInspection(sender, body);
+            }
         }
 
         private IEnumerator StayInBed()

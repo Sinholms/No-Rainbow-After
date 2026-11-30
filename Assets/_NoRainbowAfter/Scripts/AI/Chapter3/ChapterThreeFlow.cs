@@ -33,17 +33,10 @@ namespace NoRainbowAfter.AI
         public const float CalmAcceptInteractDistance = 2.65f;
         public const float ChaseSpeed = 2.45f;
         public const float PatrolSpeed = 2.15f;
-
-        private const float BeatTrackWidth = 460f;
-        private const float SweetSpotMin = 0.33f;
-        private const float SweetSpotMax = 0.67f;
-
-        private static readonly (string id, string text, string audio)[] AzrilStruggleCues =
-        {
-            ("C3-GRAPPLE-01", "Agh!! Lepaskan aku!", "c3_grapple_01"),
-            ("C3-GRAPPLE-02", "Apa yang kau mau dariku, hah?!", "c3_grapple_02"),
-            ("C3-GRAPPLE-03", "Berhenti mengejarku!", "c3_grapple_03")
-        };
+        public const float StressOnGrapple = 5f;
+        public const float ProximityStressRadius = 9f;
+        public const float ProximityStressInterval = 4f;
+        public const float ProximityStressAmount = 2f;
 
         [SerializeField] private GameObject monsterVisualPrefab;
 
@@ -64,7 +57,7 @@ namespace NoRainbowAfter.AI
         [SerializeField, Min(0.1f)] private float normalOscillateDuration = 2.25f;
         [SerializeField, Min(0.01f)] private float brutalShakeIntensity = 0.14f;
         [SerializeField, Min(0.005f)] private float normalOscillateIntensity = 0.03f;
-        [SerializeField, Min(0.5f)] private float escapeStunDuration = 3.2f;
+        [SerializeField, Min(0.5f)] private float escapeStunDuration = 3.0f;
         [SerializeField, Min(0.5f)] private float beatCursorSpeed = 1.45f;
 
         // =========================================================================
@@ -74,6 +67,7 @@ namespace NoRainbowAfter.AI
         private FirstPersonPlayer player;
         private FirstPersonMotor motor;
         private ChapterDirector director;
+        private StressBarometer stressBarometer;
         private EndingPresentationController endingPresenter;
 
         private ChapterThreeArena arena;
@@ -94,35 +88,20 @@ namespace NoRainbowAfter.AI
         private AudioClip whisperClip;
         private float stepDistanceAccum;
         private bool transitioning;
+        private bool chaseStarted;
+        private float proximityStressTimer;
 
-        // Grapple & camera shake state
-        private bool isGrappled;
-        private int grappleCount;
+        // Grapple QTE bersama & state stun
+        private readonly GrappleStruggleController grappleController = new GrappleStruggleController();
         private bool calmHintShown;
-        private float grappleElapsed;
-        private float struggleTimeRemaining;
-        private float struggleProgress;
-        private float feedbackFlashTimer;
         private float monsterStunTimer;
-        private int lastTriggeredCycleIndex = -1;
-        private Transform shakeCamera;
-        private Vector3 cachedCamLocalPos;
-        private Quaternion cachedCamLocalRot;
-        private bool hasCachedCamTransform;
-
-        // Grapple Struggle & Rhythm Guide UI
-        private GameObject grappleUiRoot;
-        private Image struggleFillBar;
-        private RectTransform beatCursorRect;
-        private Text grapplePromptLabel;
-        private Text grappleFeedbackLabel;
-        private Text grappleTimerLabel;
 
         // Calm Approach Acceptance Prompt UI
         private GameObject calmPromptRoot;
         private Text calmPromptLabel;
 
         public bool IsActive { get; private set; }
+        public bool ChaseStarted => chaseStarted;
         public bool AutoTick { get; set; } = true;
         public float RemainingSeconds { get; private set; } = SurvivalDurationSeconds;
         public StoryEnding ResolvedEnding { get; private set; } = StoryEnding.None;
@@ -142,7 +121,12 @@ namespace NoRainbowAfter.AI
             player = GetComponent<FirstPersonPlayer>();
             motor = GetComponent<FirstPersonMotor>();
             director = GetComponent<ChapterDirector>();
+            stressBarometer = GetComponent<StressBarometer>();
             endingPresenter = GetComponent<EndingPresentationController>() ?? gameObject.AddComponent<EndingPresentationController>();
+            if (GetComponent<ChapterStressRestart>() == null)
+            {
+                gameObject.AddComponent<ChapterStressRestart>();
+            }
 
             // Temukan ChapterThreeArena yang sudah diletakkan di scene agar dapat dipakai ulang.
             foreach (var existing in FindObjectsByType<ChapterThreeArena>(FindObjectsInactive.Include))
@@ -185,12 +169,20 @@ namespace NoRainbowAfter.AI
             {
                 director.ChapterThreeTransitionRequested -= OnChapterThreeRequested;
             }
-            RestoreCameraTransform();
+            if (arena != null && arena.EntryDoor != null)
+            {
+                arena.EntryDoor.EnteredArena -= OnArenaEntered;
+            }
+            grappleController.End(motor, 1f);
         }
 
         private void OnDestroy()
         {
-            RestoreCameraTransform();
+            if (arena != null && arena.EntryDoor != null)
+            {
+                arena.EntryDoor.EnteredArena -= OnArenaEntered;
+            }
+            grappleController.End(motor, 1f);
             if (timerCanvas != null) Destroy(timerCanvas.gameObject);
             if (monsterObject != null) Destroy(monsterObject);
             if (arena != null) Destroy(arena.gameObject);
@@ -241,6 +233,7 @@ namespace NoRainbowAfter.AI
             if (motor == null) motor = GetComponent<FirstPersonMotor>();
             if (player == null) player = GetComponent<FirstPersonPlayer>();
             if (director == null) director = GetComponent<ChapterDirector>();
+            if (stressBarometer == null) stressBarometer = GetComponent<StressBarometer>();
 
             if (arena == null)
             {
@@ -267,21 +260,64 @@ namespace NoRainbowAfter.AI
             patrolIndex = 0;
             patrolWaitTimer = 0f;
             stepDistanceAccum = 0f;
-            isGrappled = false;
-            grappleCount = 0;
+            proximityStressTimer = 0f;
+            chaseStarted = false;
             calmHintShown = false;
             monsterStunTimer = 0f;
-            lastTriggeredCycleIndex = -1;
+
+            grappleController.Configure(
+                struggleTimeLimit,
+                brutalShakeDuration,
+                normalOscillateDuration,
+                brutalShakeIntensity,
+                normalOscillateIntensity,
+                beatCursorSpeed);
+            grappleController.ResetCount();
 
             SpawnMonster();
             BuildTimerUi();
-            StartChaseAudio();
             IsActive = true;
             RefreshTimerUi();
 
-            Complete("C3-01", "Azril", "Tempat apa lagi ini?!", "c3_start");
+            if (arena.EntryDoor != null)
+            {
+                arena.EntryDoor.EnteredArena -= OnArenaEntered;
+                arena.EntryDoor.EnteredArena += OnArenaEntered;
+                if (faintTimerLabel != null) faintTimerLabel.enabled = false;
+                Complete("C3-CORRIDOR", "Azril", "Lorong apa ini...? Cuma ada satu pintu di depan.", "c3_corridor", 4f);
+            }
+            else
+            {
+                StartArenaChase();
+            }
 
             return true;
+        }
+
+        private void OnArenaEntered()
+        {
+            if (arena != null && arena.EntryDoor != null)
+            {
+                arena.EntryDoor.EnteredArena -= OnArenaEntered;
+            }
+            if (!IsActive || chaseStarted)
+            {
+                return;
+            }
+            StartArenaChase();
+        }
+
+        private void StartArenaChase()
+        {
+            chaseStarted = true;
+            proximityStressTimer = 0f;
+            if (faintTimerLabel != null)
+            {
+                faintTimerLabel.enabled = true;
+                RefreshTimerUi();
+            }
+            StartChaseAudio();
+            Complete("C3-01", "Azril", "Pintunya terkunci... Tempat apa lagi ini?!", "c3_start", 4f);
         }
 
         // =========================================================================
@@ -299,12 +335,12 @@ namespace NoRainbowAfter.AI
 
         private void LateUpdate()
         {
-            if (!IsActive || !isGrappled || ResolvedEnding != StoryEnding.None) return;
+            if (!IsActive || !grappleController.IsActive || ResolvedEnding != StoryEnding.None) return;
 
             bool paused = player != null && (player.IsPaused || player.IsTransitionLocked);
             if (paused) return;
 
-            ApplyGrappleCameraMotion();
+            grappleController.ApplyCameraMotion();
         }
 
         public void TickChase(float deltaTime)
@@ -320,12 +356,12 @@ namespace NoRainbowAfter.AI
             if (chaseAudio != null)
             {
                 if (paused && chaseAudio.isPlaying) chaseAudio.Pause();
-                else if (!paused && !chaseAudio.isPlaying) chaseAudio.UnPause();
+                else if (!paused && chaseStarted && !chaseAudio.isPlaying) chaseAudio.UnPause();
             }
             if (whisperSource != null && whisperClip != null)
             {
                 if (paused && whisperSource.isPlaying) whisperSource.Pause();
-                else if (!paused && !whisperSource.isPlaying) whisperSource.UnPause();
+                else if (!paused && chaseStarted && !whisperSource.isPlaying) whisperSource.UnPause();
             }
             if (paused)
             {
@@ -334,7 +370,19 @@ namespace NoRainbowAfter.AI
 
             float dt = Mathf.Clamp(deltaTime, 0f, 0.1f);
 
-            if (isGrappled)
+            // Selama pemain masih di lorong pembuka (belum membuka & melewati pintu),
+            // monster diam menunggu di dalam ruangan dan timer belum dimulai.
+            if (!chaseStarted)
+            {
+                if (monsterVisual != null && motor != null)
+                {
+                    monsterVisual.TickVisual(ShadowEncounterState.Spawn, dt, 0f, 0f, motor.transform, false);
+                    monsterVisual.TickSecondaryMotion(dt);
+                }
+                return;
+            }
+
+            if (grappleController.IsActive)
             {
                 UpdateGrappleStruggle(dt);
                 return;
@@ -359,44 +407,20 @@ namespace NoRainbowAfter.AI
 
         private void BeginGrapple()
         {
-            isGrappled = true;
-            grappleCount++;
-            grappleElapsed = 0f;
-            struggleTimeRemaining = struggleTimeLimit;
-            struggleProgress = 0.22f;
-            feedbackFlashTimer = 0f;
-            lastTriggeredCycleIndex = -1;
-
             if (calmPromptRoot != null) calmPromptRoot.SetActive(false);
-            if (motor != null) motor.MovementScale = 0f;
 
-            var cam = Camera.main != null ? Camera.main : GetComponentInChildren<Camera>();
-            if (cam != null)
-            {
-                shakeCamera = cam.transform;
-                cachedCamLocalPos = shakeCamera.localPosition;
-                cachedCamLocalRot = shakeCamera.localRotation;
-                hasCachedCamTransform = true;
-            }
+            // Tertangkap monster di Chapter 3 menambah stres sebesar +5%.
+            if (stressBarometer == null) stressBarometer = GetComponent<StressBarometer>();
+            stressBarometer?.AddStress(StressOnGrapple);
 
-            if (grappleUiRoot != null) grappleUiRoot.SetActive(true);
-            if (grappleFeedbackLabel != null) grappleFeedbackLabel.text = "";
-
-            SyncDialogueWithBrutalCycle();
-            UpdateGrappleUi();
+            grappleController.Begin(
+                motor,
+                Camera.main != null ? Camera.main : GetComponentInChildren<Camera>(),
+                (id, text, audio, duration) => Complete(id, "Azril", text, audio, duration));
         }
 
         private void UpdateGrappleStruggle(float dt)
         {
-            grappleElapsed += dt;
-            struggleTimeRemaining = Mathf.Max(0f, struggleTimeRemaining - dt);
-
-            // Bar terus menyusut pelan untuk menjaga tension
-            struggleProgress = Mathf.Max(0f, struggleProgress - 0.14f * dt);
-
-            // Hanya memicu monolog baru saat memasuki fase shake brutal pada tiap siklus
-            SyncDialogueWithBrutalCycle();
-
             // Monster tetap menghadap Azril tepat di depan kamera
             if (monsterObject != null && motor != null)
             {
@@ -430,101 +454,18 @@ namespace NoRainbowAfter.AI
                 whisperSource.volume = maxWhisperVolume;
             }
 
-            // Posisi jarum irama bolak-balik (0..1)
-            float beatNormalized = Mathf.PingPong(grappleElapsed * beatCursorSpeed, 1f);
+            GrappleOutcome outcome = grappleController.Tick(
+                dt,
+                (id, text, audio, duration) => Complete(id, "Azril", text, audio, duration));
 
-            // Baca tombol Space menggunakan Unity Input System baru
-            bool spacePressed = Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame;
-            if (spacePressed)
-            {
-                bool isSweetSpot = beatNormalized >= SweetSpotMin && beatNormalized <= SweetSpotMax;
-                float gain = isSweetSpot ? 0.18f : 0.05f;
-                struggleProgress = Mathf.Min(1f, struggleProgress + gain);
-                feedbackFlashTimer = 0.45f;
-
-                if (struggleFillBar != null)
-                    struggleFillBar.color = isSweetSpot
-                        ? new Color(1f, 0.32f, 0.32f, 1f)
-                        : new Color(0.38f, 0.10f, 0.10f, 0.95f);
-
-                if (grappleFeedbackLabel != null)
-                {
-                    grappleFeedbackLabel.text = isSweetSpot ? "PAS! TERUSKAN!" : "MELESET! IKUTI GARIS!";
-                    grappleFeedbackLabel.color = isSweetSpot
-                        ? new Color(1f, 0.36f, 0.36f, 1f)
-                        : new Color(0.75f, 0.75f, 0.78f, 1f);
-                }
-            }
-            else
-            {
-                if (struggleFillBar != null)
-                    struggleFillBar.color = Color.Lerp(
-                        struggleFillBar.color,
-                        new Color(0.86f, 0.22f, 0.22f, 0.95f),
-                        10f * dt);
-
-                if (feedbackFlashTimer > 0f)
-                {
-                    feedbackFlashTimer -= dt;
-                    if (feedbackFlashTimer <= 0f && grappleFeedbackLabel != null)
-                        grappleFeedbackLabel.text = "";
-                }
-            }
-
-            UpdateGrappleUi(beatNormalized);
-
-            // Berhasil melepaskan diri
-            if (struggleProgress >= 1f)
+            if (outcome == GrappleOutcome.Escaped)
             {
                 ReleaseFromGrapple();
-                return;
             }
-
-            // Gagal lepas sebelum waktu habis -> langsung Bad Ending
-            if (struggleTimeRemaining <= 0f)
+            else if (outcome == GrappleOutcome.Failed)
             {
                 EndGrappleState();
                 TriggerEnding(FinalChoice.Hide, StoryEnding.Bad);
-            }
-        }
-
-        private void GetCycleTiming(float elapsed, out int cycleIndex, out float cyclePos, out float brutalDur, out float oscDur)
-        {
-            float[] brutals = { 0.75f, 0.65f, 0.55f };
-            float[] oscs = { 2.25f, 1.75f, 1.25f };
-
-            float t = elapsed;
-            for (int i = 0; i < brutals.Length; i++)
-            {
-                float len = brutals[i] + oscs[i];
-                if (t < len || i == brutals.Length - 1)
-                {
-                    cycleIndex = i;
-                    cyclePos = (i == brutals.Length - 1) ? (t % len) : t;
-                    brutalDur = brutals[i];
-                    oscDur = oscs[i];
-                    return;
-                }
-                t -= len;
-            }
-
-            cycleIndex = 0;
-            cyclePos = 0f;
-            brutalDur = brutalShakeDuration;
-            oscDur = normalOscillateDuration;
-        }
-
-        private void SyncDialogueWithBrutalCycle()
-        {
-            GetCycleTiming(grappleElapsed, out int cycleIndex, out float cyclePos, out float brutalDur, out float oscDur);
-            bool isBrutalPhase = cyclePos < brutalDur;
-
-            if (isBrutalPhase && cycleIndex > lastTriggeredCycleIndex && cycleIndex < AzrilStruggleCues.Length)
-            {
-                lastTriggeredCycleIndex = cycleIndex;
-                var cue = AzrilStruggleCues[cycleIndex];
-                float displayDuration = Mathf.Max(1.4f, (brutalDur + oscDur) - 0.25f);
-                Complete(cue.id, "Azril", cue.text, cue.audio, displayDuration);
             }
         }
 
@@ -539,7 +480,7 @@ namespace NoRainbowAfter.AI
             EndGrappleState();
             monsterStunTimer = escapeStunDuration;
 
-            // Dorong monster mundur agar Azril punya ruang untuk kabur
+            // Dorong monster mundur agar Azril punya ruang untuk kabur selama 3 detik stun
             if (monsterObject != null && monsterController != null && motor != null)
             {
                 Vector3 pushDir = monsterObject.transform.position - motor.transform.position;
@@ -549,7 +490,7 @@ namespace NoRainbowAfter.AI
             }
 
             // Setelah berhasil lepas 2 kali, Azril sadar cara menghadapinya tanpa panik
-            if (grappleCount >= 2 && !calmHintShown)
+            if (grappleController.GrappleCount >= 2 && !calmHintShown)
             {
                 calmHintShown = true;
                 Complete(
@@ -563,73 +504,13 @@ namespace NoRainbowAfter.AI
 
         private void EndGrappleState()
         {
-            isGrappled = false;
-            if (motor != null) motor.MovementScale = 1.0f;
-            if (grappleUiRoot != null) grappleUiRoot.SetActive(false);
+            grappleController.End(motor, 1.0f);
             if (calmPromptRoot != null) calmPromptRoot.SetActive(false);
-            RestoreCameraTransform();
-        }
-
-        private void ApplyGrappleCameraMotion()
-        {
-            if (shakeCamera == null) return;
-
-            GetCycleTiming(grappleElapsed, out _, out float cyclePos, out float brutalDur, out _);
-            bool isBrutalPhase = cyclePos < brutalDur;
-
-            if (isBrutalPhase)
-            {
-                const float freq = 48f;
-                const float rotAmp = 6.5f;
-                float nx = (Mathf.PerlinNoise(grappleElapsed * freq, 1.3f) - 0.5f) * 2f;
-                float ny = (Mathf.PerlinNoise(4.7f, grappleElapsed * freq) - 0.5f) * 2f;
-                float nz = (Mathf.PerlinNoise(grappleElapsed * freq, 9.1f) - 0.5f) * 2f;
-
-                shakeCamera.localPosition = cachedCamLocalPos + new Vector3(nx, ny, nz * 0.4f) * brutalShakeIntensity;
-                shakeCamera.localRotation = cachedCamLocalRot * Quaternion.Euler(ny * rotAmp * 0.6f, nx * rotAmp * 0.6f, nz * rotAmp);
-            }
-            else
-            {
-                float oscTime = cyclePos - brutalDur;
-                float swayX = Mathf.Sin(oscTime * 4.2f) * normalOscillateIntensity;
-                float swayY = Mathf.Cos(oscTime * 6.4f) * (normalOscillateIntensity * 0.65f);
-                float rollZ = Mathf.Sin(oscTime * 3.8f) * 1.6f;
-                float pitchX = Mathf.Cos(oscTime * 5.2f) * 1.1f;
-
-                shakeCamera.localPosition = cachedCamLocalPos + new Vector3(swayX, swayY, 0f);
-                shakeCamera.localRotation = cachedCamLocalRot * Quaternion.Euler(pitchX, swayX * 18f, rollZ);
-            }
-        }
-
-        private void RestoreCameraTransform()
-        {
-            if (shakeCamera != null && hasCachedCamTransform)
-            {
-                shakeCamera.localPosition = cachedCamLocalPos;
-                shakeCamera.localRotation = cachedCamLocalRot;
-            }
-            hasCachedCamTransform = false;
-        }
-
-        private void UpdateGrappleUi(float beatNormalized = 0.5f)
-        {
-            if (struggleFillBar != null)
-                struggleFillBar.fillAmount = Mathf.Clamp01(struggleProgress);
-
-            if (grappleTimerLabel != null)
-                grappleTimerLabel.text = $"{struggleTimeRemaining:0.0}s";
-
-            if (beatCursorRect != null)
-            {
-                float usableWidth = BeatTrackWidth - 14f;
-                float xPos = (beatNormalized - 0.5f) * usableWidth;
-                beatCursorRect.anchoredPosition = new Vector2(xPos, 0f);
-            }
         }
 
         private bool IsCalmlyFacingMonster(float flatDist)
         {
-            if (grappleCount < 2 || flatDist > CalmApproachDetectDistance || motor == null || monsterObject == null)
+            if (grappleController.GrappleCount < 2 || flatDist > CalmApproachDetectDistance || motor == null || monsterObject == null)
                 return false;
 
             if (player != null && player.IsHiding)
@@ -683,6 +564,23 @@ namespace NoRainbowAfter.AI
 
             // Cek mekanik Calm Approach (terbuka setelah 2x ketangkap)
             bool calmApproachActive = !hiding && IsCalmlyFacingMonster(flatDist);
+
+            // Opsi A: Stres naik halus (+2% tiap 4 detik) saat monster berada dekat (< 9m)
+            // dan pemain tidak bersembunyi, tidak tenang, dan tidak sedang atur napas.
+            if (!hiding && !calmApproachActive && (player == null || !player.IsBreathing) && flatDist < ProximityStressRadius)
+            {
+                proximityStressTimer += dt;
+                while (proximityStressTimer >= ProximityStressInterval)
+                {
+                    proximityStressTimer -= ProximityStressInterval;
+                    if (stressBarometer == null) stressBarometer = GetComponent<StressBarometer>();
+                    stressBarometer?.AddStress(ProximityStressAmount);
+                }
+            }
+            else if (hiding || calmApproachActive || flatDist >= ProximityStressRadius)
+            {
+                proximityStressTimer = Mathf.Max(0f, proximityStressTimer - dt * 0.5f);
+            }
 
             if (!hiding && !calmApproachActive && flatDist <= ApproachTriggerDistance)
             {

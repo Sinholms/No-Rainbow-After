@@ -168,7 +168,7 @@ namespace NoRainbowAfter.AI
                 {
                     objectives.SetChapterGuidance(
                         "Lolos dari bayangan",
-                        "Cari lemari (E) untuk bersembunyi & atur napas [TAB], atau klik kiri saat bayangan dekat untuk melawan.");
+                        "Cari lemari (E) untuk bersembunyi & atur napas [TAB]. Jika tertangkap, lepaskan diri dengan [SPACE].");
                 }
                 else
                 {
@@ -231,8 +231,13 @@ namespace NoRainbowAfter.AI
                 stressBarometer = GetComponent<StressBarometer>();
             }
 
-            // Kenaikan stres berhenti sementara saat pemain di lemari atau sedang mengatur napas.
+            // Kenaikan stres berhenti sementara saat pemain di lemari, mengatur napas, atau sedang QTE lepas jeratan.
             if (player.IsHiding || player.IsBreathing)
+            {
+                return;
+            }
+            var activeShadow = FindAnyObjectByType<ShadowEncounterController>();
+            if (activeShadow != null && activeShadow.State == ShadowEncounterState.Grabbed)
             {
                 return;
             }

@@ -116,7 +116,7 @@ namespace NoRainbowAfter.Narrative
             else if (director.BeatIndex < 4)
                 hint.text = "Buka pintu di ujung lorong, lalu melangkah keluar.";
             else
-                hint.text = "Hadapi atau hindari sosok di lorong.";
+                hint.text = "Hindari sosok di lorong dan cari tempat sembunyi.";
 
             UpdateBulletVisibility();
         }

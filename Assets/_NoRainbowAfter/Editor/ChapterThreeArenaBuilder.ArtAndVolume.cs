@@ -39,6 +39,21 @@ namespace NoRainbowAfter.Editor
             EditorUtility.SetDirty(emissive);
             dict["C3_LightEmissive"] = emissive;
 
+            dict["C3_DoorMetal"] = CreateOrUpdateMat("C3_DoorMetal", urpLit, new Color(0.13f, 0.16f, 0.18f), 0.42f, 0.68f,
+                "GWCBasicSteel_BaseColor.png", "GWCBasicSteel_Normal.jpeg", 0.45f, 2f);
+            dict["C3_HazardYellow"] = CreateOrUpdateMat("C3_HazardYellow", urpLit, new Color(0.66f, 0.52f, 0.13f), 0.30f, 0.05f,
+                null, null, 0f, 1f);
+            dict["C3_PuddleWater"] = CreateOrUpdateMat("C3_PuddleWater", urpLit, new Color(0.025f, 0.040f, 0.052f), 0.95f, 0.18f,
+                null, null, 0f, 1f);
+
+            var emergencyRed = CreateOrUpdateMat("C3_EmergencyRed", urpLit, new Color(0.84f, 0.13f, 0.11f), 0.45f, 0.1f,
+                null, null, 0f, 1f);
+            emergencyRed.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            emergencyRed.EnableKeyword("_EMISSION");
+            emergencyRed.SetColor("_EmissionColor", new Color(1.35f, 0.15f, 0.12f));
+            EditorUtility.SetDirty(emergencyRed);
+            dict["C3_EmergencyRed"] = emergencyRed;
+
             return dict;
         }
 
@@ -175,7 +190,8 @@ namespace NoRainbowAfter.Editor
 
             var bounds = volGo.AddComponent<BoxCollider>();
             bounds.isTrigger = true;
-            bounds.size = new Vector3(60f, 10f, 60f);
+            bounds.center = new Vector3(0f, 2f, -6f);
+            bounds.size = new Vector3(60f, 12f, 76f);
         }
 
         private static T GetOrAdd<T>(VolumeProfile profile) where T : VolumeComponent

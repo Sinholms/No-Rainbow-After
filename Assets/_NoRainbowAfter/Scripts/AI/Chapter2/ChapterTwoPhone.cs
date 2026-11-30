@@ -32,14 +32,21 @@ namespace NoRainbowAfter.AI
         private Func<bool> sendMessage;
         private Action onDraftRead;
         private Canvas canvas;
+        private Text contactNameLabel;
+        private Text contactSubLabel;
         private GameObject draftPanel;
         private GameObject sentPanel;
+        private GameObject overtimePanel;
+        private Text overtimeSenderLabel;
+        private Text overtimeMessageLabel;
         private Button declineButton;
         private Button closeButton;
         private Material caseMaterial;
         private Material displayMaterial;
         private bool open;
         private bool sent;
+        private bool overtimeMode;
+        private int openedFrame = -1;
 
         public string StableId => "INT_C2_PHONE";
         public string DisplayName => "Ponsel Azril";
@@ -79,10 +86,48 @@ namespace NoRainbowAfter.AI
             {
                 BuildUi();
             }
+            overtimeMode = false;
             open = true;
+            openedFrame = Time.frameCount;
             player.SetInspecting(true);
             player.CloseInspectRequested += Close;
             onDraftRead?.Invoke();
+            RefreshUi();
+        }
+
+        /// <summary>
+        /// Menampilkan notifikasi pesan lembur menggunakan tampilan UI ponsel yang sama
+        /// tanpa mengubah mekanik tersembunyi chat Ella di meja.
+        /// </summary>
+        public void ShowOvertimeNotification(string senderTitle, string messageBody)
+        {
+            if (player == null)
+            {
+                return;
+            }
+            if (canvas == null)
+            {
+                BuildUi();
+            }
+            if (open)
+            {
+                Dismiss();
+            }
+
+            overtimeMode = true;
+            open = true;
+            openedFrame = Time.frameCount;
+            if (overtimeSenderLabel != null)
+            {
+                overtimeSenderLabel.text = string.IsNullOrWhiteSpace(senderTitle) ? "Tempat Kerja" : senderTitle;
+            }
+            if (overtimeMessageLabel != null)
+            {
+                overtimeMessageLabel.text = messageBody ?? string.Empty;
+            }
+
+            player.SetInspecting(true);
+            player.CloseInspectRequested += Close;
             RefreshUi();
         }
 
@@ -90,7 +135,7 @@ namespace NoRainbowAfter.AI
 
         public bool TrySendMessage()
         {
-            if (!open || sent || player.IsPaused || !sendMessage())
+            if (!open || overtimeMode || sent || player.IsPaused || !sendMessage())
             {
                 return false;
             }
@@ -113,7 +158,7 @@ namespace NoRainbowAfter.AI
 
         private void Close()
         {
-            if (player.IsPaused)
+            if (player.IsPaused || Time.frameCount == openedFrame)
             {
                 return;
             }
@@ -127,6 +172,7 @@ namespace NoRainbowAfter.AI
                 return;
             }
             open = false;
+            overtimeMode = false;
             if (player != null)
             {
                 player.CloseInspectRequested -= Close;
@@ -147,18 +193,35 @@ namespace NoRainbowAfter.AI
         }
 
         // =========================================================================
-        // Konstruksi & Pembaruan UI Chat Ella (ScreenSpaceOverlay)
+        // Konstruksi & Pembaruan UI Chat Ella & Notifikasi Lembur (ScreenSpaceOverlay)
         // =========================================================================
 
         private void RefreshUi()
         {
             canvas.enabled = open && !player.IsPaused;
-            draftPanel.SetActive(!sent);
-            sentPanel.SetActive(sent);
+
+            if (contactNameLabel != null)
+            {
+                contactNameLabel.text = overtimeMode
+                    ? (overtimeSenderLabel != null ? overtimeSenderLabel.text : "Tempat Kerja")
+                    : "Ella";
+            }
+            if (contactSubLabel != null)
+            {
+                contactSubLabel.text = overtimeMode ? "Pesan masuk  ·  Baru saja" : "";
+                contactSubLabel.enabled = overtimeMode;
+            }
+
+            draftPanel.SetActive(!overtimeMode && !sent);
+            sentPanel.SetActive(!overtimeMode && sent);
+            if (overtimePanel != null)
+            {
+                overtimePanel.SetActive(overtimeMode);
+            }
 
             if (canvas.enabled && EventSystem.current != null)
             {
-                var target = !sent ? declineButton : closeButton;
+                var target = overtimeMode ? closeButton : (!sent ? declineButton : closeButton);
                 if (target != null)
                 {
                     EventSystem.current.SetSelectedGameObject(target.gameObject);
@@ -186,7 +249,10 @@ namespace NoRainbowAfter.AI
 
             var frame = Panel(backdrop, "Messages", Vector2.zero, new Vector2(776f, 744f), new Color(.056f, .076f, .091f));
             var header = Panel(frame, "Contact", new Vector2(0f, 327f), new Vector2(776f, 90f), new Color(.09f, .13f, .16f));
-            Label(header, "Contact Name", "Ella", new Vector2(-132f, 0f), new Vector2(440f, 55f), 34, TextAnchor.MiddleLeft);
+            contactNameLabel = Label(header, "Contact Name", "Ella", new Vector2(-132f, 8f), new Vector2(440f, 44f), 34, TextAnchor.MiddleLeft);
+            contactSubLabel = Label(header, "Contact Sub", "", new Vector2(-132f, -22f), new Vector2(440f, 24f), 17, TextAnchor.MiddleLeft);
+            contactSubLabel.color = new Color(.61f, .75f, .77f);
+            contactSubLabel.enabled = false;
             closeButton = Button(header, "Close", "Tutup [F]", new Vector2(264f, 0f), new Vector2(162f, 48f), Close);
 
             var draft = Panel(frame, "Draft", new Vector2(0f, -227f), new Vector2(704f, 214f), new Color(.09f, .14f, .16f));
@@ -204,6 +270,17 @@ namespace NoRainbowAfter.AI
             Label(bubble, "Message", Draft, new Vector2(0f, 6f), new Vector2(550f, 76f), 24, TextAnchor.MiddleLeft);
             var status = Label(bubble, "Send Status", "✓", new Vector2(252f, -56f), new Vector2(46f, 25f), 20, TextAnchor.MiddleRight);
             status.color = new Color(.61f, .75f, .77f);
+
+            // Panel pesan masuk dari tempat kerja (notifikasi lembur) bergaya layar ponsel yang sama.
+            var overtime = Panel(frame, "Overtime Message", new Vector2(-53f, 120f), new Vector2(610f, 198f),
+                new Color(.11f, .165f, .20f));
+            overtimePanel = overtime.gameObject;
+            overtimeSenderLabel = Label(overtime, "Sender", "Tempat Kerja", new Vector2(0f, 68f), new Vector2(560f, 28f), 20, TextAnchor.MiddleLeft);
+            overtimeSenderLabel.color = new Color(.88f, .74f, .50f);
+            overtimeMessageLabel = Label(overtime, "Message", "", new Vector2(0f, -4f), new Vector2(560f, 102f), 25, TextAnchor.MiddleLeft);
+            var timeTag = Label(overtime, "Timestamp", "21:42", new Vector2(246f, -72f), new Vector2(68f, 24f), 17, TextAnchor.MiddleRight);
+            timeTag.color = new Color(.61f, .75f, .77f);
+            overtimePanel.SetActive(false);
         }
 
         private static Button Button(Transform parent, string name, string title, Vector2 position, Vector2 size, UnityEngine.Events.UnityAction click)

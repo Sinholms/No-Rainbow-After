@@ -17,8 +17,23 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: C3_DoorMetal
+    second: {fileID: 2100000, guid: fb5383b755d28384da7643fa98e208e9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: C3_EmergencyRed
+    second: {fileID: 2100000, guid: a799d7ee81eed794e878732cd8e5ce64, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: C3_Floor
     second: {fileID: 2100000, guid: e2e7f67d6536bfb47bd5aa424d15608c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: C3_HazardYellow
+    second: {fileID: 2100000, guid: 63e83b354bf83c74199b1d1e999a8232, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -34,6 +49,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: C3_PipeRed
     second: {fileID: 2100000, guid: 85ea989249c6fff41baf12f45d516c1c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: C3_PuddleWater
+    second: {fileID: 2100000, guid: 42cbf324be4d779469fe9e264e1e0f60, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

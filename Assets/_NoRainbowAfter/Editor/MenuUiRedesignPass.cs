@@ -87,6 +87,7 @@ namespace NoRainbowAfter.Editor
             EditorUtility.SetDirty(settingsScrimMat);
 
             ApplyMainMenu(fonts, sprites, menuWeatherMat, settingsScrimMat);
+            ApplyCredits(fonts, sprites, menuWeatherMat, settingsScrimMat);
             ApplyPauseScene(SceneFlow.PathFor(GameScene.Chapter1), fonts, sprites, pauseScrimMat, hasCheckpointAndQuality: true);
             ApplyPauseScene(SceneFlow.PathFor(GameScene.Chapter2), fonts, sprites, pauseScrimMat, hasCheckpointAndQuality: true);
             ApplyPauseScene(SceneFlow.PathFor(GameScene.Chapter3), fonts, sprites, pauseScrimMat, hasCheckpointAndQuality: true);
@@ -312,6 +313,191 @@ namespace NoRainbowAfter.Editor
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene))
                 throw new InvalidOperationException("Failed to save redesigned MainMenu.unity.");
+        }
+
+        private static void ApplyCredits(UiFonts fonts, UiSprites sprites, Material weatherMat, Material scrimMat)
+        {
+            string creditsPath = SceneFlow.PathFor(GameScene.Credits);
+            if (!File.Exists(creditsPath)) return;
+
+            var artwork = AssetDatabase.LoadAssetAtPath<Texture2D>(ArtPath);
+            var rainAudio = AssetDatabase.LoadAssetAtPath<AudioClip>(RainAudioPath);
+            if (artwork == null)
+                throw new InvalidOperationException("Missing menu artwork at " + ArtPath);
+
+            Scene scene = EditorSceneManager.OpenScene(creditsPath, OpenSceneMode.Single);
+            GameObject canvas = FindRoot(scene, "UI_Root");
+            GameObject systems = FindRoot(scene, "Systems");
+            if (canvas == null || systems == null)
+                throw new InvalidOperationException("UI_Root or Systems missing in Credits.unity.");
+
+            var shell = systems.GetComponent<ShellScreen>();
+            Transform content = canvas.transform.Find("ScreenContent");
+            if (shell == null || content == null)
+                throw new InvalidOperationException("ShellScreen or ScreenContent missing in Credits.unity.");
+
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            if (scaler != null)
+            {
+                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+                scaler.referenceResolution = new Vector2(1920f, 1080f);
+                scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            }
+            Stretch((RectTransform)content);
+
+            // 1. Living Atmospheric Backdrop identik dengan Main Menu + scrim gelap lembut agar teks tajam terbaca.
+            Transform oldBackdrop = canvas.transform.Find("Backdrop");
+            if (oldBackdrop != null) UnityEngine.Object.DestroyImmediate(oldBackdrop.gameObject);
+            Transform oldAtmos = canvas.transform.Find("MenuAtmosphere");
+            if (oldAtmos != null) UnityEngine.Object.DestroyImmediate(oldAtmos.gameObject);
+            Transform oldScrim = canvas.transform.Find("CreditsScrimBackdrop");
+            if (oldScrim != null) UnityEngine.Object.DestroyImmediate(oldScrim.gameObject);
+
+            var atmosRoot = new GameObject("MenuAtmosphere", typeof(RectTransform));
+            atmosRoot.transform.SetParent(canvas.transform, false);
+            atmosRoot.transform.SetAsFirstSibling();
+            Stretch((RectTransform)atmosRoot.transform);
+
+            RawImage artImg = CreateRawImage("GeneratedArtwork", atmosRoot.transform);
+            artImg.texture = artwork;
+            RawImage weatherImg = CreateRawImage("AnimatedRainAndMist", atmosRoot.transform);
+            weatherImg.material = weatherMat;
+
+            var atmos = atmosRoot.AddComponent<MenuAtmosphere>();
+            var atmosSo = new SerializedObject(atmos);
+            atmosSo.FindProperty("artwork").objectReferenceValue = artImg;
+            atmosSo.FindProperty("weather").objectReferenceValue = weatherImg;
+            atmosSo.FindProperty("motionAmount").floatValue = 0.34f;
+            atmosSo.FindProperty("rainAmbienceClip").objectReferenceValue = rainAudio;
+            atmosSo.FindProperty("rainTargetVolume").floatValue = 0.20f;
+            atmosSo.ApplyModifiedPropertiesWithoutUndo();
+
+            RawImage scrimImg = CreateRawImage("CreditsScrimBackdrop", canvas.transform);
+            scrimImg.material = scrimMat;
+            scrimImg.color = new Color(1f, 1f, 1f, 0.92f);
+            scrimImg.transform.SetSiblingIndex(1);
+
+            // Sembunyikan elemen lawas yang tidak terpakai
+            Transform eyebrowTr = content.Find("Eyebrow");
+            if (eyebrowTr != null) eyebrowTr.gameObject.SetActive(false);
+            Transform footerTr = content.Find("Footer");
+            if (footerTr != null) footerTr.gameObject.SetActive(false);
+
+            // 2. Header Editorial (AmaticSC-Bold + BarlowCondensed-SemiBold, selaras Main Menu & Pause)
+            Text title = UpsertText(content, "Title", fonts.TitleFont, 70, IvoryInk, TextAnchor.MiddleLeft, true);
+            title.text = "NO RAINBOW AFTER";
+            title.lineSpacing = 0.92f;
+            PlaceCenterLeft(title.rectTransform, new Vector2(-740f, 396f), new Vector2(820f, 92f));
+            var titleShadow = title.GetComponent<Shadow>();
+            if (titleShadow != null)
+            {
+                titleShadow.effectColor = new Color(0f, 0.01f, 0.02f, 0.92f);
+                titleShadow.effectDistance = new Vector2(2.4f, -3.2f);
+            }
+
+            Text heading = UpsertText(content, "CreditsHeading", fonts.BodyBoldFont, 21, DoorwayAmber, TextAnchor.MiddleLeft, true);
+            heading.text = "KREDIT   ·   ANALISA & TENTANG PERMAINAN";
+            PlaceCenterLeft(heading.rectTransform, new Vector2(-736f, 338f), new Vector2(760f, 32f));
+
+            Image ruleImg = UpsertImage(content, "TitleRule", sprites.SoftRule, new Color(DoorwayAmber.r, DoorwayAmber.g, DoorwayAmber.b, 0.78f));
+            ruleImg.raycastTarget = false;
+            PlaceCenterLeft(ruleImg.rectTransform, new Vector2(-740f, 310f), new Vector2(1480f, 2f));
+
+            // Garis pemisah vertikal tipis bergaya Pause Menu
+            Image verticalDivider = UpsertImage(content, "CreditsColumnMistLine", sprites.VerticalFadeRule, new Color(0.45f, 0.62f, 0.69f, 0.28f));
+            verticalDivider.raycastTarget = false;
+            PlaceCenter(verticalDivider.rectTransform, new Vector2(70f, -24f), new Vector2(1.5f, 590f));
+
+            // 3. Kolom Kiri: Analisa & Penjelasan Permainan
+            Text aboutHeading = UpsertText(content, "AboutHeading", fonts.BodyBoldFont, 24, DoorwayAmber, TextAnchor.UpperLeft, true);
+            aboutHeading.text = "TENTANG NO RAINBOW AFTER";
+            PlaceCenterLeft(aboutHeading.rectTransform, new Vector2(-740f, 252f), new Vector2(740f, 36f));
+
+            Text body = UpsertText(content, "CreditsBody", fonts.BodyFont, 21, SoftPaper, TextAnchor.UpperLeft, true);
+            body.lineSpacing = 1.24f;
+            body.text =
+                "No Rainbow After adalah game horor psikologis orang pertama tentang perjalanan batin Azril " +
+                "dalam menghadapi duka, kelelahan, dan rasa bersalah atas kepergian Ella.\n\n" +
+                "ALUR TIGA BAB\n" +
+                "•  Bab I — Tidak Mungkin: Terjebak di kamar kos dan lorong yang terus berulang, Azril harus " +
+                "mengatur napas, bersembunyi, dan melepaskan diri dari jeratan bayangan trauma.\n" +
+                "•  Bab II — Andaikan: Di malam hujan Pasar Malam, langkah berat menuju halte bus terakhir " +
+                "menyimpan pilihan tersembunyi yang membekas hingga akhir.\n" +
+                "•  Bab III — Pergi: Terkunci di basemen gelap bersama sosok yang terus mengejar — " +
+                "terus melarikan diri hingga waktu habis atau berdamai dengan kenyataan menentukan tiga akhir cerita " +
+                "(Good, Bad, dan Hidden Ending).\n\n" +
+                "SOROTAN GRAFIKA KOMPUTER\n" +
+                "Pencahayaan atmosferik URP, shader prosedural hujan, vignet stres & cincin pernapasan, " +
+                "post-processing dinamis, navigasi NavMesh, serta animasi karakter dan kamera prosedural.";
+            body.rectTransform.anchorMin = body.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            body.rectTransform.pivot = new Vector2(0f, 1f);
+            body.rectTransform.anchoredPosition = new Vector2(-740f, 224f);
+            body.rectTransform.sizeDelta = new Vector2(740f, 520f);
+
+            // 4. Kolom Kanan: Kredit Tim (Kelompok 12 Rombel 2 Grafika Komputer 2026) & Atribusi
+            Text teamHeading = UpsertText(content, "TeamHeading", fonts.BodyBoldFont, 24, DoorwayAmber, TextAnchor.UpperLeft, true);
+            teamHeading.text = "DIKEMBANGKAN OLEH";
+            PlaceCenterLeft(teamHeading.rectTransform, new Vector2(128f, 252f), new Vector2(610f, 36f));
+
+            Text teamHighlight = UpsertText(content, "TeamHighlight", fonts.TitleFont, 58, IvoryInk, TextAnchor.UpperLeft, true);
+            teamHighlight.text = "Kelompok 12  ·  Rombel 2";
+            teamHighlight.rectTransform.anchorMin = teamHighlight.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            teamHighlight.rectTransform.pivot = new Vector2(0f, 1f);
+            teamHighlight.rectTransform.anchoredPosition = new Vector2(128f, 226f);
+            teamHighlight.rectTransform.sizeDelta = new Vector2(610f, 76f);
+
+            Text courseLabel = UpsertText(content, "CourseLabel", fonts.BodyBoldFont, 24, ColdMist, TextAnchor.UpperLeft, true);
+            courseLabel.text = "Mata Kuliah Grafika Komputer 2026";
+            courseLabel.rectTransform.anchorMin = courseLabel.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            courseLabel.rectTransform.pivot = new Vector2(0f, 1f);
+            courseLabel.rectTransform.anchoredPosition = new Vector2(128f, 146f);
+            courseLabel.rectTransform.sizeDelta = new Vector2(610f, 40f);
+
+            Image teamRule = UpsertImage(content, "TeamDividerRule", sprites.SoftRule, new Color(0.45f, 0.62f, 0.69f, 0.36f));
+            teamRule.raycastTarget = false;
+            PlaceCenterLeft(teamRule.rectTransform, new Vector2(128f, 92f), new Vector2(560f, 1.5f));
+
+            Text attrHeading = UpsertText(content, "AttributionHeading", fonts.BodyBoldFont, 22, DoorwayAmber, TextAnchor.UpperLeft, true);
+            attrHeading.text = "TEKNOLOGI & ATRIBUSI ASET";
+            PlaceCenterLeft(attrHeading.rectTransform, new Vector2(128f, 52f), new Vector2(610f, 32f));
+
+            Text attrBody = UpsertText(content, "AttributionBody", fonts.BodyFont, 20, SoftPaper, TextAnchor.UpperLeft, true);
+            attrBody.lineSpacing = 1.30f;
+            attrBody.text =
+                "•  Engine: Unity (Universal Render Pipeline)\n" +
+                "•  Wajah polisi diadaptasi dari Infinite, 3D Head Scan\n" +
+                "   Lee Perry-Smith / Infinite-Realities (CC BY 3.0)\n" +
+                "•  Tipografi: Amatic SC & Barlow Condensed (SIL OFL)\n" +
+                "•  Efek suara napas, detak jantung, & atmosfer dibangun secara prosedural.\n\n" +
+                "Terima kasih telah memainkan No Rainbow After.";
+            attrBody.rectTransform.anchorMin = attrBody.rectTransform.anchorMax = new Vector2(0.5f, 0.5f);
+            attrBody.rectTransform.pivot = new Vector2(0f, 1f);
+            attrBody.rectTransform.anchoredPosition = new Vector2(128f, 24f);
+            attrBody.rectTransform.sizeDelta = new Vector2(610f, 340f);
+
+            // 5. Tombol Kembali ke Menu (gaya editorial identik Main Menu & Pause)
+            Button backButton = content.Find("MainMenuButton").GetComponent<Button>();
+            StyleEditorialButton(backButton, "Kembali ke Menu", fonts.NavFont, sprites, -402f, 380f, 56f, 44, false);
+            RectTransform backRect = (RectTransform)backButton.transform;
+            backRect.anchorMin = backRect.anchorMax = new Vector2(0.5f, 0.5f);
+            backRect.pivot = new Vector2(0f, 0.5f);
+            backRect.anchoredPosition = new Vector2(-740f, -402f);
+
+            Text status = content.Find("LoadingStatus").GetComponent<Text>();
+            StyleText(status, fonts.BodyBoldFont, 20, DoorwayAmber, TextAnchor.MiddleLeft, true);
+            PlaceCenterLeft(status.rectTransform, new Vector2(-330f, -402f), new Vector2(460f, 36f));
+
+            // 6. Intro fade overlay identik dengan MainMenu
+            Image introFade = UpsertImage(canvas.transform, "IntroFadeOverlay", null, new Color(VoidSlate.r, VoidSlate.g, VoidSlate.b, 0f));
+            Stretch(introFade.rectTransform);
+            introFade.raycastTarget = false;
+            introFade.transform.SetAsLastSibling();
+
+            AssignObjectRef(shell, "introFadeOverlay", introFade);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene))
+                throw new InvalidOperationException("Failed to save redesigned Credits.unity.");
         }
 
         private static void ApplyPauseScene(string scenePath, UiFonts fonts, UiSprites sprites, Material pauseScrimMat, bool hasCheckpointAndQuality)

@@ -22,25 +22,8 @@ namespace NoRainbowAfter.AI
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
-            var promptObj = new GameObject("FightPrompt", typeof(RectTransform), typeof(Text), typeof(Outline));
-            promptObj.transform.SetParent(root.transform, false);
-            var promptRect = (RectTransform)promptObj.transform;
-            promptRect.anchorMin = promptRect.anchorMax = new Vector2(0.5f, 0.5f);
-            promptRect.anchoredPosition = new Vector2(0f, -102f);
-            promptRect.sizeDelta = new Vector2(640f, 48f);
-
-            fightPromptLabel = promptObj.GetComponent<Text>();
-            fightPromptLabel.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            fightPromptLabel.fontSize = 24;
-            fightPromptLabel.alignment = TextAnchor.MiddleCenter;
-            fightPromptLabel.color = new Color(0.95f, 0.92f, 0.88f, 0.96f);
-            fightPromptLabel.text = "[Klik Kiri] Lawan";
-            fightPromptLabel.raycastTarget = false;
-
-            var outline = promptObj.GetComponent<Outline>();
-            outline.effectColor = new Color(0f, 0f, 0f, 0.92f);
-            outline.effectDistance = new Vector2(1.5f, -1.5f);
-            fightPromptLabel.enabled = false;
+            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            grappleController.BuildUi(root.transform, font);
 
             var fadeObj = new GameObject("CaughtBlackout", typeof(RectTransform), typeof(Image));
             fadeObj.transform.SetParent(root.transform, false);
@@ -62,8 +45,7 @@ namespace NoRainbowAfter.AI
 
             if (fightPromptLabel != null)
             {
-                fightPromptLabel.enabled = !paused && !inspecting && CanFightRightNow();
-                fightPromptLabel.text = "[Klik Kiri] Lawan (" + successfulHits + "/3)";
+                fightPromptLabel.enabled = false;
             }
 
             if (blackoutImage != null)

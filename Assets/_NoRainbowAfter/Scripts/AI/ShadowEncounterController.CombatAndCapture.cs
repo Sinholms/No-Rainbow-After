@@ -12,89 +12,15 @@ namespace NoRainbowAfter.AI
     public sealed partial class ShadowEncounterController
     {
         // =========================================================================
-        // Aksi Melawan (Fight) & Penyelesaian Jalur Berhasil
+        // Penyelesaian Jalur Berhasil (Mekanik pukul 3x dihapus pada Chapter 1)
         // =========================================================================
 
-        private void OnFightRequested()
-        {
-            if (!isActiveAndEnabled || permanentlyResolved || player == null || motor == null)
-            {
-                return;
-            }
-            if (player.IsPaused || player.IsInspecting || player.IsUsingLaptop || player.IsTransitionLocked)
-            {
-                return;
-            }
-            if (State != ShadowEncounterState.Spawn && State != ShadowEncounterState.Pursue)
-            {
-                return;
-            }
-            if (!CanFightRightNow())
-            {
-                return;
-            }
-
-            // Setiap pukulan memicu animasi mundur. Selama animasi itu, klik berikutnya tidak dihitung.
-            successfulHits++;
-            placeholderVisual?.SetHitVariant(successfulHits >= 3);
-            stateTimer = 0f;
-            currentBlackoutAlpha = 0.22f;
-            CueRequested?.Invoke(new NarrativeCue("", "", 0f, "AUD_C1_FIGHT"));
-            SetState(ShadowEncounterState.FightResolved);
-            RefreshUi();
-        }
-
-        public bool CanFightRightNow()
-        {
-            if (player == null || motor == null || motor.ViewCamera == null)
-            {
-                return false;
-            }
-            if (player.IsHiding)
-            {
-                return false;
-            }
-            if (player.IsPaused || player.IsInspecting || player.IsUsingLaptop || player.IsTransitionLocked)
-            {
-                return false;
-            }
-            if (State != ShadowEncounterState.Spawn && State != ShadowEncounterState.Pursue)
-            {
-                return false;
-            }
-
-            float visualHeight = placeholderVisual != null ? placeholderVisual.CurrentVisualHeight : 2.15f;
-            return ShadowVisibility.CanPlayerFightMonster(
-                motor.ViewCamera,
-                motor.transform,
-                transform,
-                visualHeight,
-                fightRange,
-                fightAimHalfAngle);
-        }
+        public bool CanFightRightNow() => false;
 
         private void TickFightResolved(float dt)
         {
-            stateTimer += dt;
-            float duration = Mathf.Max(
-                fightFeedbackDuration,
-                placeholderVisual != null ? placeholderVisual.HitDuration(successfulHits >= 3) : .52f);
-            float t = Mathf.Clamp01(stateTimer / duration);
-            currentBlackoutAlpha = Mathf.Lerp(0.22f, 0f, t);
-            placeholderVisual?.TickVisual(ShadowEncounterState.FightResolved, dt, 0f, t, motor.transform);
-
-            if (stateTimer >= duration)
-            {
-                if (successfulHits >= 3)
-                {
-                    CompleteSuccessResolution(EncounterResponse.Fight);
-                }
-                else
-                {
-                    stateTimer = 0f;
-                    SetState(ShadowEncounterState.Pursue);
-                }
-            }
+            stateTimer = 0f;
+            SetState(ShadowEncounterState.Pursue);
         }
 
         private void TickHideResolved(float dt)
@@ -155,45 +81,63 @@ namespace NoRainbowAfter.AI
             {
                 return;
             }
-            if (allowFirstEscape)
-            {
-                grabWillEscape = !escapeUsed;
-                if (grabWillEscape)
-                {
-                    escapeUsed = true;
-                }
-                stateTimer = 0f;
-                ResetHideTracking();
-                player?.SetTransitionLocked(true);
-                captureFeedback?.BeginGrab(transform);
-                SetState(ShadowEncounterState.Grabbed);
-                CueRequested?.Invoke(new NarrativeCue("Azril", "Lepas!", 1.15f, "AUD_C1_GRAB"));
-                return;
-            }
-            BeginCheckpointCaught();
+
+            // Mulai mekanik lepas jeratan (Grapple Struggle QTE) seperti Chapter 3
+            // agar pemain tidak langsung otomatis loop/reset saat tertangkap.
+            stateTimer = 0f;
+            ResetHideTracking();
+            SetState(ShadowEncounterState.Grabbed);
+            grappleController.Begin(
+                motor,
+                motor != null ? motor.ViewCamera : Camera.main,
+                (_, text, audio, duration) => CueRequested?.Invoke(new NarrativeCue("Azril", text, duration, audio)));
         }
 
         private void TickGrabbed(float dt)
         {
             stateTimer += dt;
-            placeholderVisual?.AnimateGrab(stateTimer / GrabDuration);
-            if (stateTimer < GrabDuration)
+
+            // Monster tetap menghadap Azril di jarak dekat selama QTE berlangsung.
+            if (motor != null)
             {
-                return;
+                FaceHorizontallyToward(motor.transform.position, dt);
+                placeholderVisual?.TickVisual(ShadowEncounterState.Pursue, dt, 0.15f, 1f, motor.transform, false);
             }
 
-            captureFeedback?.FinishGrab();
-            placeholderVisual?.ResetPostureImmediate(motor.transform);
-            if (grabWillEscape)
+            if (whisperSource != null && whisperClip != null)
             {
+                whisperSource.UnPause();
+                if (!whisperSource.isPlaying) whisperSource.Play();
+                whisperSource.volume = maxWhisperVolume;
+            }
+
+            GrappleOutcome outcome = grappleController.Tick(
+                dt,
+                (_, text, audio, duration) => CueRequested?.Invoke(new NarrativeCue("Azril", text, duration, audio)));
+
+            if (outcome == GrappleOutcome.Escaped)
+            {
+                grappleController.End(motor, 1f);
+                escapeUsed = true;
                 postCaughtGraceTimer = EscapeRecoveryDuration;
                 currentBlackoutAlpha = 0f;
-                player?.SetTransitionLocked(false);
+                placeholderVisual?.ResetPostureImmediate(motor != null ? motor.transform : null);
+
+                // Dorong monster mundur agar Azril punya ruang kabur & bersembunyi selama stun 3 detik.
+                if (monsterController != null && monsterController.enabled && motor != null)
+                {
+                    Vector3 pushDir = transform.position - motor.transform.position;
+                    pushDir.y = 0f;
+                    if (pushDir.sqrMagnitude < 0.001f) pushDir = -motor.transform.forward;
+                    monsterController.Move(pushDir.normalized * 2.2f);
+                }
+
                 SetState(ShadowEncounterState.Pursue);
                 CueRequested?.Invoke(new NarrativeCue("Azril", "Aku harus cari tempat sembunyi...", 3f, "AUD_C1_ESCAPE"));
             }
-            else
+            else if (outcome == GrappleOutcome.Failed)
             {
+                grappleController.End(motor, 1f);
                 BeginCheckpointCaught();
             }
         }
