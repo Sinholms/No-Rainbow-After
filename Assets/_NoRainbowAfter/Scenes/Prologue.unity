@@ -427,7 +427,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 984ca282d4b7a7c44880137aa9f38830, type: 3}
   m_Name: 
   m_EditorClassIdentifier: NoRainbowAfter.Narrative::NoRainbowAfter.Narrative.PrologueDirector
-  nextGameplaySceneName: MasterGameplay
+  nextGameplaySceneName: Chapter1
   fadeDuration: 1.2
   typewriterSpeed: 0.03
   steps:

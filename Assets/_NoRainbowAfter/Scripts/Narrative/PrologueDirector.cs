@@ -30,7 +30,7 @@ namespace NoRainbowAfter.Narrative
     public sealed class PrologueDirector : MonoBehaviour
     {
         [Header("Target Scene Setelah Prolog")]
-        [SerializeField] private string nextGameplaySceneName = "MasterGameplay";
+        [SerializeField] private string nextGameplaySceneName = "Chapter1";
 
         [Header("Pengaturan Timing & Teks")]
         [SerializeField, Min(0.2f)] private float fadeDuration = 1.2f;
