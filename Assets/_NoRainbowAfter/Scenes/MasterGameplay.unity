@@ -37070,7 +37070,27 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1892767511}
     - target: {fileID: 3674067147346132265, guid: 040fd0f2ce31f7d4d976038edb2c8cd5, type: 3}
+      propertyPath: pursueSpeed
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3674067147346132265, guid: 040fd0f2ce31f7d4d976038edb2c8cd5, type: 3}
+      propertyPath: whisperClip
+      value: 
+      objectReference: {fileID: 8300000, guid: aae9f8da98e37e946804768682f33ecd, type: 3}
+    - target: {fileID: 3674067147346132265, guid: 040fd0f2ce31f7d4d976038edb2c8cd5, type: 3}
+      propertyPath: footstepClip
+      value: 
+      objectReference: {fileID: 8300000, guid: 46949ceedfe564a49a55b12c9e229d1c, type: 3}
+    - target: {fileID: 3674067147346132265, guid: 040fd0f2ce31f7d4d976038edb2c8cd5, type: 3}
+      propertyPath: searchPassSpeed
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3674067147346132265, guid: 040fd0f2ce31f7d4d976038edb2c8cd5, type: 3}
       propertyPath: allowFirstEscape
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3674067147346132265, guid: 040fd0f2ce31f7d4d976038edb2c8cd5, type: 3}
+      propertyPath: maxFootstepVolume
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3674067147346132265, guid: 040fd0f2ce31f7d4d976038edb2c8cd5, type: 3}

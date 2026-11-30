@@ -45,10 +45,23 @@ namespace NoRainbowAfter.AI
         [Header("Staging & movement (metres, seconds)")]
         [SerializeField] private Vector3 dormantPosition = new Vector3(90f, 0.12f, -1.65f);
         [SerializeField, Min(0.2f)] private float spawnHoldDuration = 1.15f;
-        [SerializeField, Min(0.5f)] private float pursueSpeed = 2.15f;
-        [SerializeField, Min(0.5f)] private float searchPassSpeed = 2.35f;
+        [SerializeField, Min(0f)] private float pursueSpeed = 2.15f;
+        [SerializeField, Min(0f)] private float searchPassSpeed = 2.35f;
         [SerializeField, Min(0.5f)] private float turnSpeedDegrees = 320f;
         [SerializeField] private float gravity = -20f;
+
+        [Header("Proximity audio")]
+        [SerializeField] private AudioClip footstepClip;
+        [SerializeField] private AudioClip whisperClip;
+        [SerializeField, Min(0.3f)] private float strideLength = 1.15f;
+        [SerializeField, Min(0.5f)] private float minAudioDistance = 2.5f;
+        [SerializeField, Min(2.0f)] private float maxAudioDistance = 22.0f;
+        [SerializeField, Range(0f, 1f)] private float maxFootstepVolume = 1.0f;
+        [SerializeField, Range(0f, 1f)] private float maxWhisperVolume = 0.75f;
+
+        private AudioSource footstepSource;
+        private AudioSource whisperSource;
+        private float stepDistance;
 
         [Header("Fight / Hide / Caught rules")]
         [SerializeField, Min(1.1f)] private float fightRange = 2.75f;
@@ -65,6 +78,10 @@ namespace NoRainbowAfter.AI
         private bool escapeUsed;
         private ChapterOneCorridorShift shiftedWorld;
         private float wardrobeHideTime;
+        [SerializeField, Min(0.5f)] private float wardrobeInspectDuration = 1.6f;
+        [SerializeField, Min(3.0f)] private float wardrobeTotalHideDuration = 6.5f;
+        private Vector3 wardrobeSearchTarget;
+        private bool wardrobeCuePlayed;
         private FirstPersonCaptureFeedback captureFeedback;
         private bool grabWillEscape;
         private const float GrabDuration=1.15f;
@@ -148,6 +165,16 @@ namespace NoRainbowAfter.AI
             BuildRuntimeUi();
             captureFeedback=gameObject.AddComponent<FirstPersonCaptureFeedback>();
             captureFeedback.Configure(motor);
+            footstepSource = gameObject.AddComponent<AudioSource>();
+            footstepSource.playOnAwake = false;
+            footstepSource.loop = false;
+
+            whisperSource = gameObject.AddComponent<AudioSource>();
+            whisperSource.playOnAwake = false;
+            whisperSource.loop = true;
+
+            if (footstepClip == null) footstepClip = Resources.Load<AudioClip>("Audio/step");
+            if (whisperClip == null) whisperClip = Resources.Load<AudioClip>("Audio/waswes");
             SetMonsterActiveInWorld(false, dormantPosition, Quaternion.Euler(0f, 180f, 0f));
         }
 
@@ -190,6 +217,7 @@ namespace NoRainbowAfter.AI
         {
             if (uiCanvas != null) Destroy(uiCanvas.gameObject);
         }
+        
 
         private void BindEvents()
         {
@@ -255,10 +283,13 @@ namespace NoRainbowAfter.AI
             bool suspended = player != null && (player.IsPaused || player.IsInspecting || player.IsUsingLaptop);
             if (suspended)
             {
+                if (whisperSource != null && whisperSource.isPlaying) whisperSource.Pause();
                 captureFeedback?.Tick(0f,true,0f);
                 RefreshUi();
                 return;
             }
+            if (whisperSource != null && whisperClip != null && !whisperSource.isPlaying && State != ShadowEncounterState.Dormant)
+                whisperSource.UnPause();
 
             float dt = Mathf.Clamp(deltaTime, 0f, 0.1f);
             captureFeedback?.Tick(dt,false,State==ShadowEncounterState.Grabbed ? stateTimer/GrabDuration : 0f);
@@ -318,29 +349,60 @@ namespace NoRainbowAfter.AI
                 placeholderVisual?.AnimateRecovery(1f - postCaughtGraceTimer / EscapeRecoveryDuration);
                 return;
             }
-            var wardrobe=HidingWardrobe.Occupied;
-            if(wardrobe != null && wardrobe.Occupant == motor)
-            {
-                wardrobeHideTime += dt;
-                if(wardrobe.Spotted)
-                {
-                    placeholderVisual?.TickVisual(ShadowEncounterState.Pursue, dt, 0f, 0f, motor.transform, true);
-                    if(wardrobeHideTime > 2f) { wardrobe.TryExit(); wardrobe.Release(); EnterCaught(); wardrobeHideTime=0f; }
-                    return;
-                }
-                Vector3 search=shiftedWorld != null ? shiftedWorld.MonsterSpawn+Vector3.left*6f : new Vector3(0,0,17);
-                Vector3 next=shiftedWorld != null ? shiftedWorld.Navigate(transform.position,search) : search;
-                float searchSpeed = MoveAlongFloor(next,searchPassSpeed,dt);
-                placeholderVisual?.TickVisual(ShadowEncounterState.Pursue,dt,searchSpeed / searchPassSpeed,0f,motor.transform,true);
-                if(wardrobeHideTime >= 6f)
-                {
-                    stateTimer=0f;
-                    CueRequested?.Invoke(new NarrativeCue("Raka","Langkahnya menjauh...",2.5f,"AUD_C1_HIDE"));
-                    SetState(ShadowEncounterState.HideResolved);
-                }
-                return;
-            }
-            wardrobeHideTime=0f;
+  
+            var wardrobe = HidingWardrobe.Occupied;
+         if (wardrobe != null && wardrobe.Occupant == motor)
+         {
+             wardrobeHideTime += dt;
+             if (wardrobe.Spotted)
+             {
+                 placeholderVisual?.TickVisual(ShadowEncounterState.Pursue, dt, 0f, 0f, motor.transform, true);
+                 if (wardrobeHideTime > 2f) { wardrobe.TryExit(); wardrobe.Release(); EnterCaught(); wardrobeHideTime = 0f; }
+                 return;
+             }
+
+             // Monster nyariin pemain di lemari, tapi pemain tetap bersembunyi.
+             if (wardrobeHideTime <= wardrobeInspectDuration)
+             {
+                 if (!wardrobeCuePlayed)
+                 {
+                     wardrobeCuePlayed = true;
+                     wardrobeSearchTarget = PickFarthestSearchPoint(wardrobe.transform.position);
+                     CueRequested?.Invoke(new NarrativeCue("Raka", "Jangan bersuara...", 1.5f, "AUD_C1_BREATH"));
+                 }
+
+                 Vector3 toWardrobe = wardrobe.transform.position - transform.position;
+                 toWardrobe.y = 0f;
+                 if (toWardrobe.sqrMagnitude > 0.01f)
+                 {
+                     float sweepAngle = Mathf.Sin(wardrobeHideTime * 4.2f) * 48f;
+                     Vector3 lookDir = Quaternion.Euler(0f, sweepAngle, 0f) * toWardrobe.normalized;
+                     FaceDirection(lookDir, dt);
+                 }
+                 placeholderVisual?.TickVisual(ShadowEncounterState.Pursue, dt, 0f, 0f, null, true);
+                 return;
+             }
+
+             // Monster pergi
+             if (HorizontalDistance(transform.position, wardrobeSearchTarget) < 1.1f)
+                 wardrobeSearchTarget = PickFarthestSearchPoint(transform.position);
+
+             Vector3 next = shiftedWorld != null ? shiftedWorld.Navigate(transform.position, wardrobeSearchTarget) : wardrobeSearchTarget;
+             float searchSpeed = MoveAlongFloor(next, searchPassSpeed, dt);
+             UpdateProximityAudio(searchSpeed, dt);
+             placeholderVisual?.TickVisual(ShadowEncounterState.Pursue, dt, searchSpeed / searchPassSpeed, 0f, null, true);
+
+             if (wardrobeHideTime >= wardrobeTotalHideDuration)
+             {
+                 stateTimer = 0f;
+                 wardrobeCuePlayed = false;
+                 CueRequested?.Invoke(new NarrativeCue("Raka", "Langkahnya menjauh...", 2.5f, "AUD_C1_HIDE"));
+                 SetState(ShadowEncounterState.HideResolved);
+             }
+             return;
+         }
+         wardrobeHideTime = 0f;
+         wardrobeCuePlayed = false;
             Vector3 eyePos = GetMonsterEyePosition();
             CoverEvaluation cover = ShadowVisibility.EvaluateCover(
                 motor,
@@ -360,6 +422,7 @@ namespace NoRainbowAfter.AI
             float moveSpeed = concealed ? searchPassSpeed : pursueSpeed;
 
             float actualHorizontalSpeed = MoveAlongFloor(destination, moveSpeed, dt);
+            UpdateProximityAudio(actualHorizontalSpeed, dt);
             placeholderVisual?.TickVisual(
                 ShadowEncounterState.Pursue,
                 dt,
@@ -449,6 +512,37 @@ namespace NoRainbowAfter.AI
                 }
             }
             return new Vector3(0f, 0f, targetZ);
+        }
+
+        private Vector3 PickFarthestSearchPoint(Vector3 avoidPosition)
+        {
+            Vector3[] candidates = shiftedWorld != null
+                ? new[]
+                {
+                    shiftedWorld.MonsterSpawn,
+                    shiftedWorld.MonsterSpawn + Vector3.left * 6f,
+                    shiftedWorld.MonsterSpawn + Vector3.right * 6f,
+                    shiftedWorld.MonsterSpawn + Vector3.back * 8f
+                }
+                : new[]
+                {
+                    new Vector3(0f, 0f, 17.65f),
+                    new Vector3(0f, 0f, 6.05f),
+                    new Vector3(0.16f, 0f, 2.20f)
+                };
+
+            Vector3 best = candidates[0];
+            float bestDist = -1f;
+            for (int i = 0; i < candidates.Length; i++)
+            {
+                float dist = HorizontalDistance(candidates[i], avoidPosition);
+                if (dist > bestDist)
+                {
+                    bestDist = dist;
+                    best = candidates[i];
+                }
+            }
+            return best;
         }
 
         private Vector3 SelectPursuitWaypoint(Vector3 playerPos)
@@ -822,7 +916,43 @@ namespace NoRainbowAfter.AI
             }
             if (monsterController != null) monsterController.enabled = active;
             Physics.SyncTransforms();
+            if (whisperSource != null)
+            {
+                if (active && whisperClip != null)
+                {
+                    whisperSource.clip = whisperClip;
+                    if (!whisperSource.isPlaying) whisperSource.Play();
+                }
+                else
+                {
+                    whisperSource.Stop();
+                }
+            }
+            if (!active && footstepSource != null) footstepSource.Stop();
+            stepDistance = 0f;
         }
+
+        private void UpdateProximityAudio(float currentSpeed, float dt)
+        {
+            if (motor == null) return;
+            float dist = HorizontalDistance(transform.position, motor.transform.position);
+            float proximity = 1f - Mathf.InverseLerp(minAudioDistance, maxAudioDistance, dist);
+
+            if (whisperSource != null && whisperClip != null)
+                whisperSource.volume = Mathf.Lerp(0.02f, maxWhisperVolume, proximity);
+
+            if (footstepSource != null && footstepClip != null && currentSpeed > 0.05f)
+            {
+                stepDistance += currentSpeed * dt;
+                if (stepDistance >= strideLength)
+                {
+                    stepDistance %= strideLength;
+                    footstepSource.pitch = UnityEngine.Random.Range(0.94f, 1.06f);
+                    footstepSource.PlayOneShot(footstepClip, Mathf.Lerp(0.18f, maxFootstepVolume, proximity));
+                }
+            }
+        }
+
 
         private Vector3 GetMonsterEyePosition()
         {

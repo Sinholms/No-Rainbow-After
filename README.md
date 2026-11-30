@@ -1,61 +1,85 @@
 # No Rainbow After
 
-Proyek game horor psikologis first person untuk Windows x64.
+Game horor psikologis *first-person* (FPP) untuk platform **Windows x64** yang dibangun menggunakan Unity.
 
-Buka dengan Unity **6000.6.8f1**. Pipeline yang saat ini terpasang adalah **URP 17.6.0**; target HDRP dalam GDD masih memerlukan keputusan terpisah.
+---
 
-Untuk menjalankan proyek, buka `Assets/_NoRainbowAfter/Scenes/Boot.unity` lalu tekan Play. Mulai Baru kini langsung masuk ke kamar kos dan lorong 3D dalam MasterGameplay. Kontrol FPP: `WASD`/mouse untuk bergerak dan melihat (termasuk tubuh fisik FPP Raka berjari-5 ala *MiSide* yang tampak saat menunduk), `Shift` sprint, `Ctrl` crouch, `E` berinteraksi, `Tab` minigame atur napas untuk menurunkan stres (atau `1x klik Tab` untuk keluar dari laptop), `F` menutup layar inspeksi dokumen (slip lembur, buku, pintu), `Enter` mengirim ketikan tugas pada laptop (otomatis keluar setelah 5 kalimat selesai), dan `Esc` untuk Pause; environment dan prop dibuat di Blender mengikuti `Docs/design.md`.
-Efek pandangan melingkar aktif secara default. Ubah Lebar pandang atau matikan Tepi pandangan melingkar melalui menu pause. Debug lab T02 tetap tersedia di `Assets/_NoRainbowAfter/Scenes/FirstPersonTest.unity`.
+## Fitur Utama
 
-Chapter 1 sudah memiliki objektif **"Mengerjakan tugas"**, **Barometer Stres berwarna merah di pojok kiri atas** (minimal `75%` di Chapter 1 dan `45%` di Chapter 2, dengan stres awal `50%` di Chapter 2; layar memerah + peringatan berkedip pelan saat mencapai `>= 70%`), **minigame mengetik tugas kuliah ala Monkeytype** (`5` kalimat, huruf ketikan kuning, timer `60–30 detik`, kirim dengan `Enter`, keluar dengan `1x klik Tab`, otomatis keluar setelah 5 kalimat selesai) di laptop meja belajar (`PROP_RakaLaptop`), **kenaikan stres berkala di lorong horor** yang mendorong Raka bersembunyi di lemari (`E`) lalu menekan **`[Tab]` atur napas di bar hijau**, sistem **tertangkap Shadow** (pelarian pertama masih memberi kesempatan kabur; tertangkap berikutnya menaikkan stres ke 100%), serta pintu keluar ujung lorong yang memulangkan Raka ke kos. Stres 100% di lorong horor **mengulang Chapter 1 dari kamar kos**. Di kamar sendiri, stres 100% membuat Raka berjongkok dan terkunci sampai menggunakan `Tab` untuk mengatur napas.
+* **Immersive First-Person Perspective (FPP):** Tubuh fisik karakter **Azril** terlihat penuh saat menunduk, dilengkapi efek pandangan melingkar (*vignette*) yang dapat diatur melalui menu *Pause*.
+* **Dynamic Stress System:** Barometer stres yang dipengaruhi oleh kegelapan, bahaya di lorong, dan kejaran entitas, lengkap dengan efek visual layar memerah dan mekanik menenangkan diri (*atur napas*).
+* **Interactive Environment & Mini-games:** Interaksi objek 3D (lemari persembunyian, dokumen/slip lembur, HP, pintu) serta *minigame* mengetik ala *Monkeytype* di laptop.
+* **Stealth, Chase & Grapple Mechanics:** Menyelinap dari patroli senter, melarikan diri dari kejaran **Shadow Monster**, hingga perlawanan jarak dekat (*grapple struggle*) menggunakan **Unity Input System**.
 
-**Chapter 2 Bizarre Edition** dimulai saat Raka kembali ke kos. Ketik esai di laptop, lalu buka dan lewati pintu di ujung lorong saat diminta lembur. Di TKP, baca sorotan dua polisi dan berlindung menuju Halte Pasar. Setiap kali tertangkap, stres bertambah 10% dan Raka kembali ke checkpoint; saat mencapai 100%, Chapter 2 diulang dari kamar kos. Tekan **E** di pintu bus untuk naik.
+---
 
-Untuk tes per bab, buka satu scene dari folder `Assets/_NoRainbowAfter/Scenes` dan tekan **Play**.
+## Spesifikasi Teknis
 
-| Scene | Mulai dari |
-| --- | --- |
-| `MasterGameplay` | Alur cerita lengkap yang tersedia. Lewat **Mulai Baru** dari menu, Raka mulai dengan kilasan prolog. |
-| `Chapter1` | Raka di kos pada awal bab pertama. |
-| `Chapter2` | Raka bangun di kos dengan esai dan HP Ella siap dimainkan. |
-| `Chapter3` | Scene kosong untuk pekerjaan Chapter 3 nanti. |
+| Komponen | Detail |
+| :--- | :--- |
+| **Unity Editor** | `6000.6.8f1` |
+| **Render Pipeline** | URP `17.6.0` |
+| **Input System** | Unity Input System & Legacy Input |
+| **Target Platform** | Windows x64 |
+| **3D & Audio Assets** | Blender (`BlenderSources/`) & FBX (`Assets/`) |
 
-Scene tes `Chapter1` dan `Chapter2` memuat aset yang sama dari `MasterGameplay`. Clue yang dikumpulkan saat tes berlaku sampai sesi Play berakhir.
+---
 
-## Membuka proyek setelah clone
+## Cara Menjalankan & Testing Scene
 
-1. Pasang Git dan Unity Editor **6000.6.8f1** melalui Unity Hub (Windows Build Support untuk membuat build Windows).
-2. Jalankan `git clone https://github.com/Sinholms/No-Rainbow-After.git`.
-3. Tambahkan folder hasil clone sebagai proyek di Unity Hub. Tunggu pemulihan package dan impor aset pertama; proses ini membutuhkan internet. Git diperlukan untuk dependency Unity MCP yang tercatat di `Packages/manifest.json`.
-4. Buka `Assets/_NoRainbowAfter/Scenes/Boot.unity`, tekan Play, lalu pilih Mulai Baru.
+1. Buka *scene* `Assets/_NoRainbowAfter/Scenes/Boot.unity` lalu tekan **Play**.
+2. Pilih **Mulai Baru** untuk menjalankan alur cerita penuh dari prolog hingga *gameplay* utama di `MasterGameplay`.
 
-`Assets` beserta `.meta`, `Packages`, `ProjectSettings`, `BlenderSources`, dan `Docs` disimpan dalam Git. Folder `Library`, `Temp`, `Logs`, `UserSettings`, build, backup, dan scene pemulihan otomatis tidak disertakan. Unity membuat ulang cache saat impor pertama. Sumber Blender tersedia untuk pengeditan; aset FBX yang dipakai game sudah disertakan, sehingga Blender tidak diperlukan untuk sekadar menjalankan game.
+Untuk pengujian langsung per bab tanpa mengulang dari awal, buka salah satu *scene* berikut di folder `Assets/_NoRainbowAfter/Scenes/`:
 
-## Kolaborasi tim
+| Scene | Keterangan |
+| :--- | :--- |
+| `MasterGameplay` | Alur cerita lengkap dari prolog hingga akhir. |
+| `Chapter1` | Mulai langsung di kamar kos pada awal Chapter 1. |
+| `Chapter2` | Mulai di kamar kos dengan objektif esai dan HP Ella siap dimainkan. |
+| `Chapter3` | Mulai alur Chapter 3 *(pengejaran Shadow Monster & mekanik grapple)*. |
+| `FirstPersonTest` | *Scene* pengujian mekanik dasar FPP dan pergerakan. |
 
-Branch utama adalah **main**. Ambil pembaruan sebelum mulai bekerja dan gunakan branch terpisah untuk setiap pekerjaan, misalnya `orang1/ui-ponsel`, `orang2/chapter2`, atau `orang3/environment`. Gabungkan perubahan melalui pull request setelah diperiksa. Sepakati satu editor untuk `MasterGameplay.unity` pada satu waktu; gunakan prefab atau scene kerja terpisah untuk pekerjaan anggota lain. Sertakan `.meta` ketika menambah, memindahkan, atau menghapus aset Unity.
+> **Catatan:** *Clue* yang dikumpulkan pada *scene* pengujian per bab hanya berlaku selama sesi **Play** berlangsung.
 
-## Dokumentasi dan rencana kerja
+---
 
-- [Rencana aktif Chapter 2 — Bizarre Edition](Docs/CHAPTER2_PLAN.md), termasuk pintu keluar lorong untuk Chapter 1 dan 2, esai, HP Ella, serta jalur ke halte.
-- [Referensi cerita dan clue — GDD v1.1](Docs/GDD_No_Rainbow_After_v1_1_REFERENCE.md)
-- [Urutan tugas T00–T16](Docs/CODEX_TASKS_No_Rainbow_After_v1_1.md)
-- [Desain dunia dan aset](Docs/design.md)
-- [Hasil T01 dan cara menguji](Docs/T01_HANDOFF.md)
-- [Menu sinematik imagegen dan hasil pengujian](Docs/MENU_ART_HANDOFF.md)
-- [T02 kontrol first person dan aset Blender](Docs/T02_HANDOFF.md)
-- [Revisi environment horror dan POV melingkar](Docs/KOS_ATMOSPHERE_HANDOFF.md)
-- [Rencana cutscene prolog](Docs/PROLOGUE_CUTSCENE.md)
-- [Panduan tugas Codex](Docs/CODEX_MASTER_PROMPT.md)
-- [Interaksi dan inspeksi T03](Docs/T03_HANDOFF.md)
-- [Level dan lingkungan T04](Docs/T04_HANDOFF.md)
-- [Narasi dan objective T05](Docs/T05_HANDOFF.md)
-- [Monster T06](Docs/T06_HANDOFF.md)
-- [Visual dan kualitas grafis T07](Docs/T07_HANDOFF.md)
-- [Chapter 1 terbaru, perubahan koridor dan lampu](Docs/CHAPTER1_EXPANSION_HANDOFF.md)
-- [Aset Raka dan rencana integrasinya](Docs/RAKA_GENERATION_HANDOFF.md)
-- [Sumber, atribusi, dan catatan lisensi aset](Docs/ASSET_LICENSES.md)
+## Kontrol Permainan
 
-Laporan pengujian dan screenshot tersedia di `Docs/QA/`. Pengujian integrasi terbaru ada di `Docs/QA/C1Lighting_Tests.json` (10 lulus) dan laporan build Windows di `Docs/QA/C1Lighting_Build.json`. Binary build tidak disimpan dalam repository. Aset Raka final tersedia sebagai prefab terpisah; visual encounter saat ini masih memakai placeholder sesuai catatan handoff.
+| Tombol | Fungsi |
+| :--- | :--- |
+| `W` `A` `S` `D` + Mouse | Bergerak dan mengarahkan kamera |
+| `Shift` | *Sprint* (berlari) |
+| `Ctrl` | *Crouch* (berjongkok) |
+| `E` | Interaksi objek / masuk-keluar lemari / naik bus |
+| `Tab` | Minigame atur napas *(menurunkan stres)* / keluar dari laptop (`1x` tekan) |
+| `Enter` | Mengirim ketikan tugas pada laptop |
+| `F` | Menutup layar inspeksi dokumen *(slip lembur, buku, dll.)* |
+| `Esc` | Menu *Pause* *(pengaturan lebar pandang & efek pandangan melingkar)* |
 
-Jangan memasukkan Library, Temp, Logs, atau UserSettings ke Git. Versioning aset Unity harus selalu menyertakan file `.meta`.
+---
+
+## Alur Gameplay per Chapter
+
+### Chapter 1 — Denial and Anger
+* **Objektif:** Menyelesaikan tugas kuliah di laptop meja belajar melalui *minigame* mengetik (`5` kalimat, timer `60–30` detik) lalu keluar melewati pintu ujung lorong.
+* **Ancaman & Stres:** Stres naik berkala saat berada di lorong gelap (peringatan aktif di `>= 70%`, ambang minimal `75%`). Sembunyi di dalam lemari (`E`) dan tekan `Tab` tepat di area hijau untuk menurunkan stres.
+* **Konsekuensi:** Pelarian pertama dari **Shadow** masih memberi kesempatan kabur; tertangkap berikutnya menaikkan stres ke `100%` dan mengulang Chapter 1. Jika stres mencapai `100%` di kamar, Azril akan terduduk terkunci hingga pemain mengatur napas (`Tab`).
+
+### Chapter 2 — Bargaining and Depression 
+* **Objektif:** Mengetik esai di kos setelah kembali, lalu menuju pintu ujung lorong saat diminta lembur dan bergerak menuju Halte Pasar.
+* **Stealth TKP:** Hindari sorotan senter dua polisi sambil mencari perlindungan menuju halte, lalu tekan `E` di pintu bus untuk naik.
+* **Konsekuensi:** Stres awal dimulai dari `50%` (ambang minimal `45%`). Tertangkap polisi menambah stres `10%` dan mengembalikan Azril ke *checkpoint*; mencapai `100%` akan mengulang Chapter 2 dari kos.
+
+### Chapter 3 — ???
+* **Pengejaran & Grapple Struggle:** Sekuens kejar-kejaran intens melawan **Shadow Monster** dengan mekanik *grapple struggle* untuk melepaskan diri saat Azril tertangkap.
+* **Pendekatan Tenang (*Calm-Approach*):** Mekanik interaksi berbasis kontrol gerakan yang terkendali agar tidak memicu kepanikan dan deteksi musuh.
+
+---
+
+## Instalasi Proyek Setelah Clone
+
+1. Instal **Git** dan **Unity Editor `6000.6.8f1`** melalui Unity Hub *(tambahkan modul **Windows Build Support** untuk keperluan build)*.
+2. Clone repository:
+   ```bash
+   git clone [https://github.com/Sinholms/No-Rainbow-After.git](https://github.com/Sinholms/No-Rainbow-After.git)

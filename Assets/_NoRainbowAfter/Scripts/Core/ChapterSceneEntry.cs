@@ -9,7 +9,7 @@ namespace NoRainbowAfter.Core
     // A chapter entry loads the same authored gameplay as the normal run.
     public sealed class ChapterSceneEntry : MonoBehaviour
     {
-        [SerializeField, Range(1, 2)] private int chapter = 1;
+        [SerializeField, Range(1, 3)] private int chapter = 1;
 
         private static string GameplayPath => SceneFlow.PathFor(GameScene.MasterGameplay);
         private ChapterDirector director;
@@ -40,6 +40,15 @@ namespace NoRainbowAfter.Core
             }
 
             if (chapter == 1) yield break;
+
+            if (chapter == 3)
+            {
+                var c3Flow = director.GetComponent<ChapterThreeFlow>() ?? director.gameObject.AddComponent<ChapterThreeFlow>();
+                if (!c3Flow.IsActive)
+                    c3Flow.BeginChapterThree();
+                yield break;
+            }
+
             var flow = director.GetComponent<ChapterTwoFlow>();
             if (flow == null)
             {
