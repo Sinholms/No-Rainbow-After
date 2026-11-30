@@ -77,10 +77,8 @@ namespace NoRainbowAfter.AI
         private AudioSource whisperSource;
         private float stepDistance;
 
-        [Header("Fight / Hide / Caught rules")]
-        [SerializeField, Min(1.1f)] private float fightRange = 2.75f;
-        [SerializeField, Range(15f, 60f)] private float fightAimHalfAngle = 34f;
-        [SerializeField, Min(0.15f)] private float fightFeedbackDuration = 0.42f;
+        [Header("Hide / Caught & Grapple (A-D) rules")]
+        [SerializeField] private GrappleStruggleSettings grappleSettings = GrappleStruggleSettings.Default;
         [SerializeField, Min(0.5f)] private float requiredHideDuration = 2.0f;
         [SerializeField, Min(1.0f)] private float coverPassClearanceZ = 2.15f;
         [SerializeField, Range(15f, 60f)] private float crouchedGazeHalfAngle = 35f;
@@ -88,7 +86,6 @@ namespace NoRainbowAfter.AI
         [SerializeField, Min(0.55f)] private float catchDistance = 1.05f;
         [SerializeField, Min(0.15f)] private float caughtFadeOutDuration = 0.32f;
         [SerializeField, Min(0.15f)] private float caughtFadeInDuration = 0.38f;
-        [SerializeField] private bool allowFirstEscape;
 
         // =========================================================================
         // State Runtime, UI, Event, & Properti Publik
@@ -150,7 +147,7 @@ namespace NoRainbowAfter.AI
             motor != null &&
             (shiftedWorld == null || shiftedWorld.CanBegin);
 
-        public void EnableFirstEscape() => allowFirstEscape = true;
+        public void EnableFirstEscape() { }
 
         // =========================================================================
         // Siklus Hidup Komponen & Pengikatan ke ChapterDirector
@@ -228,7 +225,7 @@ namespace NoRainbowAfter.AI
 
         private void OnDisable()
         {
-            grappleController.End(motor, 1f);
+            grappleController.End(player, motor, smoothCameraReturn: false, restoredMovementScale: 1f);
             captureFeedback?.ResetFeedback();
             UnbindEvents();
             if (player != null && player.IsTransitionLocked &&
@@ -259,6 +256,7 @@ namespace NoRainbowAfter.AI
 
         private void OnDestroy()
         {
+            grappleController.Dispose();
             if (uiCanvas != null)
             {
                 Destroy(uiCanvas.gameObject);
@@ -343,7 +341,7 @@ namespace NoRainbowAfter.AI
 
         private void LateUpdate()
         {
-            if (State != ShadowEncounterState.Grabbed || !grappleController.IsActive)
+            if (!grappleController.IsActive && !grappleController.IsReleasingCamera)
             {
                 return;
             }
@@ -352,7 +350,7 @@ namespace NoRainbowAfter.AI
             {
                 return;
             }
-            grappleController.ApplyCameraMotion();
+            grappleController.ApplyCameraMotion(Time.deltaTime);
         }
 
         public void TickEncounter(float deltaTime)
@@ -432,7 +430,7 @@ namespace NoRainbowAfter.AI
 
         public void AbortToDormant(bool notifyDirectorReset = true)
         {
-            grappleController.End(motor, 1f);
+            grappleController.End(player, motor, smoothCameraReturn: false, restoredMovementScale: 1f);
             captureFeedback?.ResetFeedback();
             if (permanentlyResolved)
             {

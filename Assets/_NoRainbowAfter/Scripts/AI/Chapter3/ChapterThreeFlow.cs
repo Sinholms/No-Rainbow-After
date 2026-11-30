@@ -51,14 +51,9 @@ namespace NoRainbowAfter.AI
         [SerializeField, Range(0f, 1f)] private float maxFootstepVolume = 1.0f;
         [SerializeField, Range(0f, 1f)] private float maxWhisperVolume = 1.0f;
 
-        [Header("Grapple & struggle settings")]
-        [SerializeField, Min(2f)] private float struggleTimeLimit = 7.5f;
-        [SerializeField, Min(0.1f)] private float brutalShakeDuration = 0.75f;
-        [SerializeField, Min(0.1f)] private float normalOscillateDuration = 2.25f;
-        [SerializeField, Min(0.01f)] private float brutalShakeIntensity = 0.14f;
-        [SerializeField, Min(0.005f)] private float normalOscillateIntensity = 0.03f;
+        [Header("Grapple & struggle settings (A-D)")]
+        [SerializeField] private GrappleStruggleSettings grappleSettings = GrappleStruggleSettings.Default;
         [SerializeField, Min(0.5f)] private float escapeStunDuration = 3.0f;
-        [SerializeField, Min(0.5f)] private float beatCursorSpeed = 1.45f;
 
         // =========================================================================
         // Referensi Komponen, State Monster, Audio, Grapple QTE, & UI Timer
@@ -173,7 +168,7 @@ namespace NoRainbowAfter.AI
             {
                 arena.EntryDoor.EnteredArena -= OnArenaEntered;
             }
-            grappleController.End(motor, 1f);
+            grappleController.End(player, motor, smoothCameraReturn: false, restoredMovementScale: 1f);
         }
 
         private void OnDestroy()
@@ -182,7 +177,8 @@ namespace NoRainbowAfter.AI
             {
                 arena.EntryDoor.EnteredArena -= OnArenaEntered;
             }
-            grappleController.End(motor, 1f);
+            grappleController.End(player, motor, smoothCameraReturn: false, restoredMovementScale: 1f);
+            grappleController.Dispose();
             if (timerCanvas != null) Destroy(timerCanvas.gameObject);
             if (monsterObject != null) Destroy(monsterObject);
             if (arena != null) Destroy(arena.gameObject);
@@ -265,13 +261,7 @@ namespace NoRainbowAfter.AI
             calmHintShown = false;
             monsterStunTimer = 0f;
 
-            grappleController.Configure(
-                struggleTimeLimit,
-                brutalShakeDuration,
-                normalOscillateDuration,
-                brutalShakeIntensity,
-                normalOscillateIntensity,
-                beatCursorSpeed);
+            grappleController.Configure(grappleSettings);
             grappleController.ResetCount();
 
             SpawnMonster();
@@ -335,12 +325,13 @@ namespace NoRainbowAfter.AI
 
         private void LateUpdate()
         {
-            if (!IsActive || !grappleController.IsActive || ResolvedEnding != StoryEnding.None) return;
+            if (!IsActive || ResolvedEnding != StoryEnding.None) return;
+            if (!grappleController.IsActive && !grappleController.IsReleasingCamera) return;
 
             bool paused = player != null && (player.IsPaused || player.IsTransitionLocked);
             if (paused) return;
 
-            grappleController.ApplyCameraMotion();
+            grappleController.ApplyCameraMotion(Time.deltaTime);
         }
 
         public void TickChase(float deltaTime)
@@ -413,8 +404,11 @@ namespace NoRainbowAfter.AI
             if (stressBarometer == null) stressBarometer = GetComponent<StressBarometer>();
             stressBarometer?.AddStress(StressOnGrapple);
 
+            grappleController.Configure(grappleSettings);
             grappleController.Begin(
+                player,
                 motor,
+                monsterObject != null ? monsterObject.transform : null,
                 Camera.main != null ? Camera.main : GetComponentInChildren<Camera>(),
                 (id, text, audio, duration) => Complete(id, "Azril", text, audio, duration));
         }
@@ -464,7 +458,7 @@ namespace NoRainbowAfter.AI
             }
             else if (outcome == GrappleOutcome.Failed)
             {
-                EndGrappleState();
+                EndGrappleState(smoothCameraReturn: false);
                 TriggerEnding(FinalChoice.Hide, StoryEnding.Bad);
             }
         }
@@ -477,7 +471,7 @@ namespace NoRainbowAfter.AI
 
         private void ReleaseFromGrapple()
         {
-            EndGrappleState();
+            EndGrappleState(smoothCameraReturn: true);
             monsterStunTimer = escapeStunDuration;
 
             // Dorong monster mundur agar Azril punya ruang untuk kabur selama 3 detik stun,
@@ -510,9 +504,9 @@ namespace NoRainbowAfter.AI
             }
         }
 
-        private void EndGrappleState()
+        private void EndGrappleState(bool smoothCameraReturn = false)
         {
-            grappleController.End(motor, 1.0f);
+            grappleController.End(player, motor, smoothCameraReturn, restoredMovementScale: 1.0f);
             if (calmPromptRoot != null) calmPromptRoot.SetActive(false);
         }
 

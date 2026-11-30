@@ -82,13 +82,16 @@ namespace NoRainbowAfter.AI
                 return;
             }
 
-            // Mulai mekanik lepas jeratan (Grapple Struggle QTE) seperti Chapter 3
+            // Mulai mekanik lepas jeratan bergantian A–D seperti Chapter 3
             // agar pemain tidak langsung otomatis loop/reset saat tertangkap.
             stateTimer = 0f;
             ResetHideTracking();
             SetState(ShadowEncounterState.Grabbed);
+            grappleController.Configure(grappleSettings);
             grappleController.Begin(
+                player,
                 motor,
+                transform,
                 motor != null ? motor.ViewCamera : Camera.main,
                 (_, text, audio, duration) => CueRequested?.Invoke(new NarrativeCue("Azril", text, duration, audio)));
         }
@@ -117,7 +120,7 @@ namespace NoRainbowAfter.AI
 
             if (outcome == GrappleOutcome.Escaped)
             {
-                grappleController.End(motor, 1f);
+                grappleController.End(player, motor, smoothCameraReturn: true, restoredMovementScale: 1f);
                 escapeUsed = true;
                 postCaughtGraceTimer = EscapeRecoveryDuration;
                 currentBlackoutAlpha = 0f;
@@ -137,7 +140,7 @@ namespace NoRainbowAfter.AI
             }
             else if (outcome == GrappleOutcome.Failed)
             {
-                grappleController.End(motor, 1f);
+                grappleController.End(player, motor, smoothCameraReturn: false, restoredMovementScale: 1f);
                 BeginCheckpointCaught();
             }
         }

@@ -168,7 +168,7 @@ namespace NoRainbowAfter.AI
                 {
                     objectives.SetChapterGuidance(
                         "Lolos dari bayangan",
-                        "Cari lemari (E) untuk bersembunyi & atur napas [TAB]. Jika tertangkap, lepaskan diri dengan [SPACE].");
+                        "Cari lemari (E) untuk bersembunyi & atur napas [TAB]. Jika tertangkap, tekan [A] dan [D] bergantian untuk lepas.");
                 }
                 else
                 {

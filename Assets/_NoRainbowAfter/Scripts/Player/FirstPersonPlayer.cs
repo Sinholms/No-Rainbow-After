@@ -25,6 +25,7 @@ namespace NoRainbowAfter.Player
         public bool IsBreathRecoveryRequired { get; private set; }
         public bool IsTransitionLocked { get; private set; }
         public bool IsHiding { get; private set; }
+        public bool IsGrappled { get; private set; }
         public int LaptopClosedFrame { get; private set; } = -1;
 
         public event Action InteractRequested;
@@ -38,6 +39,15 @@ namespace NoRainbowAfter.Player
         {
             IsHiding = hiding;
             motor.StopMotion();
+        }
+
+        public void SetGrappled(bool grappled)
+        {
+            IsGrappled = grappled;
+            if (grappled)
+            {
+                motor.StopMotion();
+            }
         }
 
         public void SetBreathRecoveryRequired(bool required)
@@ -108,12 +118,17 @@ namespace NoRainbowAfter.Player
             }
             FirstPersonFrame frame = input.ReadFrame();
 
-            // Di dalam lemari, Azril tetap boleh menoleh; gerak & jongkok ditahan sampai ia keluar.
-            if (IsHiding)
+            // Di dalam lemari, Azril tetap boleh menoleh; saat digenggam monster, gerak ditahan
+            // dan pandangan diredam agar kamera terasa berat namun tidak terkunci mati.
+            if (IsHiding || IsGrappled)
             {
                 frame.Move = Vector2.zero;
                 frame.SprintHeld = false;
                 frame.CrouchPressed = false;
+                if (IsGrappled)
+                {
+                    frame.Look *= 0.18f;
+                }
             }
             if (discardNextLook)
             {

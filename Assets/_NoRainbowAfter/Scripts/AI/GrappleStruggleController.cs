@@ -2,7 +2,6 @@ using System;
 using NoRainbowAfter.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 namespace NoRainbowAfter.AI
 {
@@ -13,17 +12,97 @@ namespace NoRainbowAfter.AI
         Failed
     }
 
-    /// <summary>
-    /// Mesin QTE lepas cengkeraman monster bersama untuk Chapter 1 dan Chapter 3.
-    /// Menampilkan rhythm beat track dengan zona merah, bar progres struggle,
-    /// countdown ketegangan, serta efek guncangan kamera brutal/oskilasi pada LateUpdate.
-    /// </summary>
-    public sealed class GrappleStruggleController
+    public enum GrappleKey
     {
-        private const float BeatTrackWidth = 460f;
-        private const float SweetSpotMin = 0.33f;
-        private const float SweetSpotMax = 0.67f;
+        None,
+        LeftA,
+        RightD
+    }
 
+    /// <summary>
+    /// Parameter konfigurasi Inspector untuk mekanik lepas jeratan bergantian A–D,
+    /// toleransi panik, grace period, decay moderat, serta kinematika kamera & vignette horor.
+    /// </summary>
+    [Serializable]
+    public struct GrappleStruggleSettings
+    {
+        [Header("Timing & Progress")]
+        [Min(2f)] public float timeLimit;
+        [Range(0f, 0.4f)] public float initialProgress;
+        [Range(0.03f, 0.35f)] public float alternatingGain;
+        [Range(0f, 0.08f)] public float sameKeyGain;
+        [Min(0f)] public float decayGracePeriod;
+        [Min(0f)] public float decayRate;
+        public bool allowArrowKeyAliases;
+
+        [Header("Camera & Horror Game Feel")]
+        [Range(0.10f, 0.35f)] public float entryBlendDuration;
+        [Range(0.10f, 0.40f)] public float releaseBlendDuration;
+        [Min(0f)] public float swayIntensity;
+        [Min(0f)] public float directionalKickPosition;
+        [Min(0f)] public float directionalKickRoll;
+        [Min(0f)] public float directionalKickYaw;
+        [Min(0f)] public float microShakeIntensity;
+        [Min(0f)] public float sameKeyTremorIntensity;
+        [Range(0f, 1f)] public float vignetteMaxAlpha;
+
+        public static GrappleStruggleSettings Default => new GrappleStruggleSettings
+        {
+            timeLimit = 7.5f,
+            initialProgress = 0.16f,
+            alternatingGain = 0.105f,
+            sameKeyGain = 0.018f,
+            decayGracePeriod = 0.42f,
+            decayRate = 0.11f,
+            allowArrowKeyAliases = true,
+            entryBlendDuration = 0.20f,
+            releaseBlendDuration = 0.22f,
+            swayIntensity = 0.018f,
+            directionalKickPosition = 0.042f,
+            directionalKickRoll = 4.2f,
+            directionalKickYaw = 2.6f,
+            microShakeIntensity = 0.014f,
+            sameKeyTremorIntensity = 0.012f,
+            vignetteMaxAlpha = 0.52f
+        };
+
+        public GrappleStruggleSettings Sanitized()
+        {
+            var s = this;
+            if (s.timeLimit <= 0.1f && s.alternatingGain <= 0.001f)
+            {
+                return Default;
+            }
+            s.timeLimit = Mathf.Max(2f, s.timeLimit);
+            s.initialProgress = Mathf.Clamp(s.initialProgress, 0f, 0.4f);
+            s.alternatingGain = Mathf.Clamp(s.alternatingGain, 0.03f, 0.35f);
+            s.sameKeyGain = Mathf.Clamp(s.sameKeyGain, 0f, 0.08f);
+            s.decayGracePeriod = Mathf.Max(0f, s.decayGracePeriod);
+            s.decayRate = Mathf.Max(0f, s.decayRate);
+            s.entryBlendDuration = Mathf.Clamp(s.entryBlendDuration, 0.10f, 0.35f);
+            s.releaseBlendDuration = Mathf.Clamp(s.releaseBlendDuration, 0.10f, 0.40f);
+            s.swayIntensity = Mathf.Max(0f, s.swayIntensity);
+            s.directionalKickPosition = Mathf.Max(0f, s.directionalKickPosition);
+            s.directionalKickRoll = Mathf.Max(0f, s.directionalKickRoll);
+            s.directionalKickYaw = Mathf.Max(0f, s.directionalKickYaw);
+            s.microShakeIntensity = Mathf.Max(0f, s.microShakeIntensity);
+            s.sameKeyTremorIntensity = Mathf.Max(0f, s.sameKeyTremorIntensity);
+            s.vignetteMaxAlpha = Mathf.Clamp01(s.vignetteMaxAlpha);
+            return s;
+        }
+    }
+
+    /// <summary>
+    /// Mesin lepas cengkeraman monster (grapple struggle) bergantian A–D bersama untuk Chapter 1 & Chapter 3.
+    ///
+    /// [TEKNIS KODING]
+    /// Dipecah menjadi 3 file partial class:
+    /// 1. GrappleStruggleController.cs (konfigurasi Inspector, state machine input A–D, grace period & decay)
+    /// 2. GrappleStruggleController.Ui.cs (UI minimalis mid-lower [A]/[D], pulse tombol lawan, bar & vignette)
+    /// 3. GrappleStruggleController.Camera.cs (blend masuk/keluar kamera halus, sway, hentakan A/D & tremor)
+    /// </summary>
+    public sealed partial class GrappleStruggleController
+    {
         private static readonly (string id, string text, string audio)[] AzrilStruggleCues =
         {
             ("GRAPPLE-01", "Agh!! Lepaskan aku!", "c3_grapple_01"),
@@ -31,187 +110,58 @@ namespace NoRainbowAfter.AI
             ("GRAPPLE-03", "Berhenti mengejarku!", "c3_grapple_03")
         };
 
-        private float struggleTimeLimit = 7.5f;
-        private float brutalShakeDuration = 0.75f;
-        private float normalOscillateDuration = 2.25f;
-        private float brutalShakeIntensity = 0.14f;
-        private float normalOscillateIntensity = 0.03f;
-        private float beatCursorSpeed = 1.45f;
+        private static readonly float[] DialogueCueTimes = { 0f, 2.5f, 4.9f };
+
+        private GrappleStruggleSettings settings = GrappleStruggleSettings.Default;
 
         private float grappleElapsed;
         private float struggleTimeRemaining;
         private float struggleProgress;
-        private float feedbackFlashTimer;
-        private int lastTriggeredCycleIndex = -1;
+        private float decayGraceTimer;
+        private int lastDialogueIndex = -1;
 
-        private Transform shakeCamera;
-        private Vector3 cachedCamLocalPos;
-        private Quaternion cachedCamLocalRot;
-        private bool hasCachedCamTransform;
-
-        private GameObject grappleUiRoot;
-        private Image struggleFillBar;
-        private RectTransform beatCursorRect;
-        private Text grapplePromptLabel;
-        private Text grappleFeedbackLabel;
-        private Text grappleTimerLabel;
+        private GrappleKey lastPressedKey = GrappleKey.None;
+        private GrappleKey recommendedKey = GrappleKey.LeftA;
 
         public bool IsActive { get; private set; }
+        public bool IsReleasingCamera { get; private set; }
         public int GrappleCount { get; private set; }
+        public float Progress => struggleProgress;
+        public float TimeRemaining => struggleTimeRemaining;
         public float Elapsed => grappleElapsed;
+        public GrappleKey RecommendedKey => recommendedKey;
 
-        public void Configure(
-            float timeLimit,
-            float brutalDuration,
-            float oscillateDuration,
-            float brutalIntensity,
-            float oscillateIntensity,
-            float cursorSpeed)
+        public void Configure(GrappleStruggleSettings newSettings)
         {
-            struggleTimeLimit = Mathf.Max(2f, timeLimit);
-            brutalShakeDuration = Mathf.Max(0.1f, brutalDuration);
-            normalOscillateDuration = Mathf.Max(0.1f, oscillateDuration);
-            brutalShakeIntensity = Mathf.Max(0.01f, brutalIntensity);
-            normalOscillateIntensity = Mathf.Max(0.005f, oscillateIntensity);
-            beatCursorSpeed = Mathf.Max(0.5f, cursorSpeed);
+            settings = newSettings.Sanitized();
         }
 
         public void ResetCount() => GrappleCount = 0;
 
-        public void BuildUi(Transform parentCanvas, Font font)
-        {
-            if (grappleUiRoot != null || parentCanvas == null)
-            {
-                return;
-            }
-
-            if (font == null)
-            {
-                font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            }
-
-            grappleUiRoot = new GameObject("GrappleStruggleUI", typeof(RectTransform));
-            grappleUiRoot.transform.SetParent(parentCanvas, false);
-            var rootRect = (RectTransform)grappleUiRoot.transform;
-            rootRect.anchorMin = Vector2.zero;
-            rootRect.anchorMax = Vector2.one;
-            rootRect.offsetMin = Vector2.zero;
-            rootRect.offsetMax = Vector2.zero;
-
-            // 1. Rhythm Beat Track (Panduan visual irama Space)
-            var beatTrackGo = new GameObject("RhythmBeatTrack", typeof(RectTransform), typeof(Image));
-            beatTrackGo.transform.SetParent(grappleUiRoot.transform, false);
-            var beatTrackRect = (RectTransform)beatTrackGo.transform;
-            beatTrackRect.anchorMin = new Vector2(0.5f, 0.48f);
-            beatTrackRect.anchorMax = new Vector2(0.5f, 0.48f);
-            beatTrackRect.pivot = new Vector2(0.5f, 0.5f);
-            beatTrackRect.sizeDelta = new Vector2(BeatTrackWidth, 16f);
-            beatTrackGo.GetComponent<Image>().color = new Color(0.08f, 0.08f, 0.11f, 0.90f);
-
-            // Zona Merah (Sweet Spot di tengah track: 33% - 67%)
-            var sweetZoneGo = new GameObject("SweetSpotZone", typeof(RectTransform), typeof(Image));
-            sweetZoneGo.transform.SetParent(beatTrackGo.transform, false);
-            var sweetZoneRect = (RectTransform)sweetZoneGo.transform;
-            sweetZoneRect.anchorMin = new Vector2(SweetSpotMin, 0f);
-            sweetZoneRect.anchorMax = new Vector2(SweetSpotMax, 1f);
-            sweetZoneRect.offsetMin = new Vector2(0f, 2f);
-            sweetZoneRect.offsetMax = new Vector2(0f, -2f);
-            sweetZoneGo.GetComponent<Image>().color = new Color(0.90f, 0.16f, 0.16f, 0.88f);
-
-            // Jarum putih yang bergerak bolak-balik
-            var cursorGo = new GameObject("BeatCursor", typeof(RectTransform), typeof(Image));
-            cursorGo.transform.SetParent(beatTrackGo.transform, false);
-            beatCursorRect = (RectTransform)cursorGo.transform;
-            beatCursorRect.anchorMin = new Vector2(0.5f, 0.5f);
-            beatCursorRect.anchorMax = new Vector2(0.5f, 0.5f);
-            beatCursorRect.pivot = new Vector2(0.5f, 0.5f);
-            beatCursorRect.sizeDelta = new Vector2(8f, 24f);
-            cursorGo.GetComponent<Image>().color = Color.white;
-
-            // 2. Struggle Progress Bar
-            var barBgGo = new GameObject("StruggleBarBG", typeof(RectTransform), typeof(Image));
-            barBgGo.transform.SetParent(grappleUiRoot.transform, false);
-            var barBgRect = (RectTransform)barBgGo.transform;
-            barBgRect.anchorMin = new Vector2(0.5f, 0.445f);
-            barBgRect.anchorMax = new Vector2(0.5f, 0.445f);
-            barBgRect.pivot = new Vector2(0.5f, 0.5f);
-            barBgRect.sizeDelta = new Vector2(BeatTrackWidth, 22f);
-            barBgGo.GetComponent<Image>().color = new Color(0.06f, 0.06f, 0.08f, 0.85f);
-
-            var barFillGo = new GameObject("StruggleBarFill", typeof(RectTransform), typeof(Image));
-            barFillGo.transform.SetParent(barBgGo.transform, false);
-            var barFillRect = (RectTransform)barFillGo.transform;
-            barFillRect.anchorMin = Vector2.zero;
-            barFillRect.anchorMax = Vector2.one;
-            barFillRect.offsetMin = new Vector2(3f, 3f);
-            barFillRect.offsetMax = new Vector2(-3f, -3f);
-            struggleFillBar = barFillGo.GetComponent<Image>();
-            struggleFillBar.color = new Color(0.86f, 0.22f, 0.22f, 0.95f);
-            struggleFillBar.type = Image.Type.Filled;
-            struggleFillBar.fillMethod = Image.FillMethod.Horizontal;
-            struggleFillBar.fillAmount = 0.22f;
-
-            // 3. Prompt instruksi jelas
-            var promptGo = new GameObject("GrapplePrompt", typeof(RectTransform), typeof(Text));
-            promptGo.transform.SetParent(grappleUiRoot.transform, false);
-            var promptRect = (RectTransform)promptGo.transform;
-            promptRect.anchorMin = new Vector2(0.5f, 0.53f);
-            promptRect.anchorMax = new Vector2(0.5f, 0.53f);
-            promptRect.sizeDelta = new Vector2(680f, 38f);
-            grapplePromptLabel = promptGo.GetComponent<Text>();
-            grapplePromptLabel.font = font;
-            grapplePromptLabel.fontSize = 21;
-            grapplePromptLabel.fontStyle = FontStyle.Bold;
-            grapplePromptLabel.alignment = TextAnchor.MiddleCenter;
-            grapplePromptLabel.color = new Color(0.98f, 0.95f, 0.88f, 0.98f);
-            grapplePromptLabel.text = "TEKAN [SPACE] SAAT GARIS DI ZONA MERAH!";
-            grapplePromptLabel.raycastTarget = false;
-
-            // 4. Feedback hit/miss
-            var feedbackGo = new GameObject("GrappleFeedback", typeof(RectTransform), typeof(Text));
-            feedbackGo.transform.SetParent(grappleUiRoot.transform, false);
-            var feedbackRect = (RectTransform)feedbackGo.transform;
-            feedbackRect.anchorMin = new Vector2(0.5f, 0.403f);
-            feedbackRect.anchorMax = new Vector2(0.5f, 0.403f);
-            feedbackRect.sizeDelta = new Vector2(420f, 30f);
-            grappleFeedbackLabel = feedbackGo.GetComponent<Text>();
-            grappleFeedbackLabel.font = font;
-            grappleFeedbackLabel.fontSize = 18;
-            grappleFeedbackLabel.fontStyle = FontStyle.Bold;
-            grappleFeedbackLabel.alignment = TextAnchor.MiddleCenter;
-            grappleFeedbackLabel.color = new Color(1f, 0.36f, 0.36f, 1f);
-            grappleFeedbackLabel.raycastTarget = false;
-
-            // 5. Tension countdown label
-            var timerGo = new GameObject("GrappleCountdown", typeof(RectTransform), typeof(Text));
-            timerGo.transform.SetParent(grappleUiRoot.transform, false);
-            var timerRect = (RectTransform)timerGo.transform;
-            timerRect.anchorMin = new Vector2(0.5f, 0.37f);
-            timerRect.anchorMax = new Vector2(0.5f, 0.37f);
-            timerRect.sizeDelta = new Vector2(200f, 30f);
-            grappleTimerLabel = timerGo.GetComponent<Text>();
-            grappleTimerLabel.font = font;
-            grappleTimerLabel.fontSize = 19;
-            grappleTimerLabel.alignment = TextAnchor.MiddleCenter;
-            grappleTimerLabel.color = new Color(0.95f, 0.42f, 0.42f, 0.95f);
-            grappleTimerLabel.raycastTarget = false;
-
-            grappleUiRoot.SetActive(false);
-        }
-
         public void Begin(
+            FirstPersonPlayer player,
             FirstPersonMotor motor,
+            Transform threatTransform,
             Camera fallbackCamera,
-            Action<string, string, string, float> onBrutalCycleDialogue)
+            Action<string, string, string, float> onDialogue)
         {
+            settings = settings.Sanitized();
             IsActive = true;
+            IsReleasingCamera = false;
             GrappleCount++;
-            grappleElapsed = 0f;
-            struggleTimeRemaining = struggleTimeLimit;
-            struggleProgress = 0.22f;
-            feedbackFlashTimer = 0f;
-            lastTriggeredCycleIndex = -1;
 
+            grappleElapsed = 0f;
+            struggleTimeRemaining = settings.timeLimit;
+            struggleProgress = settings.initialProgress;
+            decayGraceTimer = settings.decayGracePeriod;
+            lastDialogueIndex = -1;
+            lastPressedKey = GrappleKey.None;
+            recommendedKey = GrappleKey.LeftA;
+
+            if (player != null)
+            {
+                player.SetGrappled(true);
+            }
             if (motor != null)
             {
                 motor.MovementScale = 0f;
@@ -221,79 +171,44 @@ namespace NoRainbowAfter.AI
             Camera cam = motor != null && motor.ViewCamera != null
                 ? motor.ViewCamera
                 : (Camera.main != null ? Camera.main : fallbackCamera);
-            if (cam != null)
-            {
-                shakeCamera = cam.transform;
-                cachedCamLocalPos = shakeCamera.localPosition;
-                cachedCamLocalRot = shakeCamera.localRotation;
-                hasCachedCamTransform = true;
-            }
 
-            if (grappleUiRoot != null) grappleUiRoot.SetActive(true);
-            if (grappleFeedbackLabel != null) grappleFeedbackLabel.text = "";
-
-            SyncDialogueWithBrutalCycle(onBrutalCycleDialogue);
-            UpdateUi(0.5f);
+            BeginCameraState(cam, threatTransform);
+            ShowUiOnBegin();
+            TryEmitDialogueCue(onDialogue);
+            UpdateUi(0f);
         }
 
-        public GrappleOutcome Tick(float dt, Action<string, string, string, float> onBrutalCycleDialogue)
+        public GrappleOutcome Tick(float dt, Action<string, string, string, float> onDialogue)
         {
             if (!IsActive)
             {
                 return GrappleOutcome.Ongoing;
             }
 
-            grappleElapsed += dt;
-            struggleTimeRemaining = Mathf.Max(0f, struggleTimeRemaining - dt);
-            struggleProgress = Mathf.Max(0f, struggleProgress - 0.14f * dt);
+            float safeDt = Mathf.Clamp(dt, 0f, 0.1f);
+            grappleElapsed += safeDt;
+            struggleTimeRemaining = Mathf.Max(0f, struggleTimeRemaining - safeDt);
 
-            SyncDialogueWithBrutalCycle(onBrutalCycleDialogue);
+            TryEmitDialogueCue(onDialogue);
 
-            float beatNormalized = Mathf.PingPong(grappleElapsed * beatCursorSpeed, 1f);
-            bool spacePressed = Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame;
-            if (spacePressed)
+            GrappleKey pressed = ReadStruggleInput();
+            if (pressed != GrappleKey.None)
             {
-                bool isSweetSpot = beatNormalized >= SweetSpotMin && beatNormalized <= SweetSpotMax;
-                float gain = isSweetSpot ? 0.18f : 0.05f;
-                struggleProgress = Mathf.Min(1f, struggleProgress + gain);
-                feedbackFlashTimer = 0.45f;
-
-                if (struggleFillBar != null)
-                {
-                    struggleFillBar.color = isSweetSpot
-                        ? new Color(1f, 0.32f, 0.32f, 1f)
-                        : new Color(0.38f, 0.10f, 0.10f, 0.95f);
-                }
-
-                if (grappleFeedbackLabel != null)
-                {
-                    grappleFeedbackLabel.text = isSweetSpot ? "PAS! TERUSKAN!" : "MELESET! IKUTI GARIS!";
-                    grappleFeedbackLabel.color = isSweetSpot
-                        ? new Color(1f, 0.36f, 0.36f, 1f)
-                        : new Color(0.75f, 0.75f, 0.78f, 1f);
-                }
+                HandleStruggleInput(pressed);
             }
             else
             {
-                if (struggleFillBar != null)
+                if (decayGraceTimer > 0f)
                 {
-                    struggleFillBar.color = Color.Lerp(
-                        struggleFillBar.color,
-                        new Color(0.86f, 0.22f, 0.22f, 0.95f),
-                        10f * dt);
+                    decayGraceTimer = Mathf.Max(0f, decayGraceTimer - safeDt);
                 }
-
-                if (feedbackFlashTimer > 0f)
+                else if (settings.decayRate > 0f)
                 {
-                    feedbackFlashTimer -= dt;
-                    if (feedbackFlashTimer <= 0f && grappleFeedbackLabel != null)
-                    {
-                        grappleFeedbackLabel.text = "";
-                    }
+                    struggleProgress = Mathf.Max(0f, struggleProgress - settings.decayRate * safeDt);
                 }
             }
 
-            UpdateUi(beatNormalized);
+            UpdateUi(safeDt);
 
             if (struggleProgress >= 1f)
             {
@@ -308,133 +223,109 @@ namespace NoRainbowAfter.AI
             return GrappleOutcome.Ongoing;
         }
 
-        public void ApplyCameraMotion()
+        public void End(
+            FirstPersonPlayer player,
+            FirstPersonMotor motor,
+            bool smoothCameraReturn,
+            float restoredMovementScale = 1.0f)
         {
-            if (!IsActive || shakeCamera == null)
-            {
-                return;
-            }
-
-            GetCycleTiming(grappleElapsed, out _, out float cyclePos, out float brutalDur, out _);
-            bool isBrutalPhase = cyclePos < brutalDur;
-
-            if (isBrutalPhase)
-            {
-                const float freq = 48f;
-                const float rotAmp = 6.5f;
-                float nx = (Mathf.PerlinNoise(grappleElapsed * freq, 1.3f) - 0.5f) * 2f;
-                float ny = (Mathf.PerlinNoise(4.7f, grappleElapsed * freq) - 0.5f) * 2f;
-                float nz = (Mathf.PerlinNoise(grappleElapsed * freq, 9.1f) - 0.5f) * 2f;
-
-                shakeCamera.localPosition = cachedCamLocalPos + new Vector3(nx, ny, nz * 0.4f) * brutalShakeIntensity;
-                shakeCamera.localRotation = cachedCamLocalRot * Quaternion.Euler(ny * rotAmp * 0.6f, nx * rotAmp * 0.6f, nz * rotAmp);
-            }
-            else
-            {
-                float oscTime = cyclePos - brutalDur;
-                float swayX = Mathf.Sin(oscTime * 4.2f) * normalOscillateIntensity;
-                float swayY = Mathf.Cos(oscTime * 6.4f) * (normalOscillateIntensity * 0.65f);
-                float rollZ = Mathf.Sin(oscTime * 3.8f) * 1.6f;
-                float pitchX = Mathf.Cos(oscTime * 5.2f) * 1.1f;
-
-                shakeCamera.localPosition = cachedCamLocalPos + new Vector3(swayX, swayY, 0f);
-                shakeCamera.localRotation = cachedCamLocalRot * Quaternion.Euler(pitchX, swayX * 18f, rollZ);
-            }
-        }
-
-        public void SetUiVisible(bool visible)
-        {
-            if (grappleUiRoot != null)
-            {
-                grappleUiRoot.SetActive(IsActive && visible);
-            }
-        }
-
-        public void End(FirstPersonMotor motor, float restoredMovementScale = 1.0f)
-        {
+            bool wasActive = IsActive;
             IsActive = false;
+
+            if (player != null)
+            {
+                player.SetGrappled(false);
+            }
             if (motor != null)
             {
                 motor.MovementScale = restoredMovementScale;
             }
-            if (grappleUiRoot != null)
+
+            HideUiOnEnd();
+            if (wasActive)
             {
-                grappleUiRoot.SetActive(false);
+                EndCameraState(smoothCameraReturn);
             }
-            RestoreCameraTransform();
+            else if (!smoothCameraReturn)
+            {
+                ResetCameraImmediate();
+            }
         }
 
-        public void RestoreCameraTransform()
+        public void Dispose()
         {
-            if (shakeCamera != null && hasCachedCamTransform)
-            {
-                shakeCamera.localPosition = cachedCamLocalPos;
-                shakeCamera.localRotation = cachedCamLocalRot;
-            }
-            hasCachedCamTransform = false;
+            ResetCameraImmediate();
+            DisposeUiResources();
         }
 
-        private void GetCycleTiming(float elapsed, out int cycleIndex, out float cyclePos, out float brutalDur, out float oscDur)
+        private GrappleKey ReadStruggleInput()
         {
-            float[] brutals = { 0.75f, 0.65f, 0.55f };
-            float[] oscs = { 2.25f, 1.75f, 1.25f };
-
-            float t = elapsed;
-            for (int i = 0; i < brutals.Length; i++)
+            var kb = Keyboard.current;
+            if (kb == null)
             {
-                float len = brutals[i] + oscs[i];
-                if (t < len || i == brutals.Length - 1)
+                return GrappleKey.None;
+            }
+
+            bool leftPressed = kb.aKey.wasPressedThisFrame ||
+                               (settings.allowArrowKeyAliases && kb.leftArrowKey.wasPressedThisFrame);
+            bool rightPressed = kb.dKey.wasPressedThisFrame ||
+                                (settings.allowArrowKeyAliases && kb.rightArrowKey.wasPressedThisFrame);
+
+            if (leftPressed && rightPressed)
+            {
+                return recommendedKey != GrappleKey.None ? recommendedKey : GrappleKey.LeftA;
+            }
+            if (leftPressed) return GrappleKey.LeftA;
+            if (rightPressed) return GrappleKey.RightD;
+            return GrappleKey.None;
+        }
+
+        private void HandleStruggleInput(GrappleKey pressed)
+        {
+            bool isAlternating = lastPressedKey == GrappleKey.None || pressed != lastPressedKey;
+            GrappleKey opposite = pressed == GrappleKey.LeftA ? GrappleKey.RightD : GrappleKey.LeftA;
+
+            if (isAlternating)
+            {
+                struggleProgress = Mathf.Clamp01(struggleProgress + settings.alternatingGain);
+                decayGraceTimer = settings.decayGracePeriod;
+                lastPressedKey = pressed;
+                recommendedKey = opposite;
+
+                float direction = pressed == GrappleKey.LeftA ? -1f : 1f;
+                TriggerDirectionalCameraImpulse(direction, struggleProgress);
+                TriggerAlternatingUiFeedback(pressed);
+            }
+            else
+            {
+                // Toleransi panik: jangan hukum dengan pengurangan progres besar; beri kenaikan mikro
+                // atau tahan progres, sambil menyorot lembut tombol lawan agar ritme mudah kembali.
+                if (settings.sameKeyGain > 0f)
                 {
-                    cycleIndex = i;
-                    cyclePos = (i == brutals.Length - 1) ? (t % len) : t;
-                    brutalDur = brutals[i];
-                    oscDur = oscs[i];
-                    return;
+                    struggleProgress = Mathf.Clamp01(struggleProgress + settings.sameKeyGain);
                 }
-                t -= len;
-            }
+                decayGraceTimer = Mathf.Max(decayGraceTimer, settings.decayGracePeriod * 0.65f);
+                recommendedKey = opposite;
 
-            cycleIndex = 0;
-            cyclePos = 0f;
-            brutalDur = brutalShakeDuration;
-            oscDur = normalOscillateDuration;
+                TriggerSameKeyTremor();
+                TriggerSameKeyUiFeedback(pressed, opposite);
+            }
         }
 
-        private void SyncDialogueWithBrutalCycle(Action<string, string, string, float> onBrutalCycleDialogue)
+        private void TryEmitDialogueCue(Action<string, string, string, float> onDialogue)
         {
-            if (onBrutalCycleDialogue == null)
+            if (onDialogue == null)
             {
                 return;
             }
 
-            GetCycleTiming(grappleElapsed, out int cycleIndex, out float cyclePos, out float brutalDur, out float oscDur);
-            bool isBrutalPhase = cyclePos < brutalDur;
-            if (isBrutalPhase && cycleIndex > lastTriggeredCycleIndex && cycleIndex < AzrilStruggleCues.Length)
+            int nextIndex = lastDialogueIndex + 1;
+            if (nextIndex < AzrilStruggleCues.Length && nextIndex < DialogueCueTimes.Length &&
+                grappleElapsed >= DialogueCueTimes[nextIndex])
             {
-                lastTriggeredCycleIndex = cycleIndex;
-                var cue = AzrilStruggleCues[cycleIndex];
-                float displayDuration = Mathf.Max(1.4f, (brutalDur + oscDur) - 0.25f);
-                onBrutalCycleDialogue(cue.id, cue.text, cue.audio, displayDuration);
-            }
-        }
-
-        private void UpdateUi(float beatNormalized)
-        {
-            if (struggleFillBar != null)
-            {
-                struggleFillBar.fillAmount = Mathf.Clamp01(struggleProgress);
-            }
-
-            if (grappleTimerLabel != null)
-            {
-                grappleTimerLabel.text = $"{struggleTimeRemaining:0.0}s";
-            }
-
-            if (beatCursorRect != null)
-            {
-                float usableWidth = BeatTrackWidth - 14f;
-                float xPos = (beatNormalized - 0.5f) * usableWidth;
-                beatCursorRect.anchoredPosition = new Vector2(xPos, 0f);
+                lastDialogueIndex = nextIndex;
+                var cue = AzrilStruggleCues[nextIndex];
+                onDialogue(cue.id, cue.text, cue.audio, 2.2f);
             }
         }
     }
