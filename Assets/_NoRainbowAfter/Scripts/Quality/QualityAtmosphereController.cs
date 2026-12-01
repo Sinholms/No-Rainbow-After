@@ -17,6 +17,10 @@ namespace NoRainbowAfter.Quality
     /// </summary>
     public sealed class QualityAtmosphereController : MonoBehaviour
     {
+        // =========================================================================
+        // Referensi Scene, Volume Runtime, & Statistik Partikel Aktif
+        // =========================================================================
+
         [SerializeField] private Camera gameplayCamera;
         [SerializeField] private Light playerViewLight;
         [SerializeField] private ReflectionProbe[] reflectionProbes;
@@ -30,41 +34,27 @@ namespace NoRainbowAfter.Quality
 
         public QualityPreset AppliedPreset { get; private set; } = GraphicsQualityService.DefaultPreset;
 
-        public int ActiveSecondaryParticleSystemCount
+        public int ActiveSecondaryParticleSystemCount => CountActiveParticles(secondaryDustSystems);
+        public int ActivePrimaryDripSystemCount => CountActiveParticles(primaryDripSystems);
+
+        private static int CountActiveParticles(ParticleSystem[] systems)
         {
-            get
+            if (systems == null) return 0;
+            int count = 0;
+            for (int i = 0; i < systems.Length; i++)
             {
-                if (secondaryDustSystems == null) return 0;
-                int count = 0;
-                for (int i = 0; i < secondaryDustSystems.Length; i++)
+                ParticleSystem ps = systems[i];
+                if (ps != null && ps.gameObject.activeInHierarchy && ps.isPlaying)
                 {
-                    ParticleSystem ps = secondaryDustSystems[i];
-                    if (ps != null && ps.gameObject.activeInHierarchy && ps.isPlaying)
-                    {
-                        count++;
-                    }
+                    count++;
                 }
-                return count;
             }
+            return count;
         }
 
-        public int ActivePrimaryDripSystemCount
-        {
-            get
-            {
-                if (primaryDripSystems == null) return 0;
-                int count = 0;
-                for (int i = 0; i < primaryDripSystems.Length; i++)
-                {
-                    ParticleSystem ps = primaryDripSystems[i];
-                    if (ps != null && ps.gameObject.activeInHierarchy && ps.isPlaying)
-                    {
-                        count++;
-                    }
-                }
-                return count;
-            }
-        }
+        // =========================================================================
+        // Konfigurasi, Siklus Hidup, & Penerapan Preset Kualitas
+        // =========================================================================
 
         public void Configure(
             Camera targetCamera,
@@ -136,6 +126,10 @@ namespace NoRainbowAfter.Quality
             ApplyPostProcessing(preset);
         }
 
+        // =========================================================================
+        // Penyesuaian Probe Refleksi, Partikel Cuaca/Debu, & Post-Processing URP
+        // =========================================================================
+
         private void CacheDustBaseRates()
         {
             int length = secondaryDustSystems != null ? secondaryDustSystems.Length : 0;
@@ -193,52 +187,62 @@ namespace NoRainbowAfter.Quality
 
         private void ApplyParticles(QualityPreset preset)
         {
-            if (primaryDripSystems != null)
+            ApplyDripParticles(enableDrips: preset != QualityPreset.Low);
+            ApplyDustParticles(preset);
+        }
+
+        private void ApplyDripParticles(bool enableDrips)
+        {
+            if (primaryDripSystems == null)
             {
-                bool enableDrips = preset != QualityPreset.Low;
-                for (int i = 0; i < primaryDripSystems.Length; i++)
+                return;
+            }
+            for (int i = 0; i < primaryDripSystems.Length; i++)
+            {
+                ParticleSystem ps = primaryDripSystems[i];
+                if (ps == null) continue;
+                if (enableDrips)
                 {
-                    ParticleSystem ps = primaryDripSystems[i];
-                    if (ps == null) continue;
-                    if (enableDrips)
-                    {
-                        if (!ps.gameObject.activeSelf) ps.gameObject.SetActive(true);
-                        if (!ps.isPlaying) ps.Play(true);
-                    }
-                    else
-                    {
-                        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                        ps.gameObject.SetActive(false);
-                    }
+                    if (!ps.gameObject.activeSelf) ps.gameObject.SetActive(true);
+                    if (!ps.isPlaying) ps.Play(true);
+                }
+                else
+                {
+                    ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    ps.gameObject.SetActive(false);
                 }
             }
+        }
 
-            if (secondaryDustSystems != null)
+        private void ApplyDustParticles(QualityPreset preset)
+        {
+            if (secondaryDustSystems == null)
             {
-                if (baseDustEmissionRates == null || baseDustEmissionRates.Length != secondaryDustSystems.Length)
+                return;
+            }
+            if (baseDustEmissionRates == null || baseDustEmissionRates.Length != secondaryDustSystems.Length)
+            {
+                CacheDustBaseRates();
+            }
+
+            for (int i = 0; i < secondaryDustSystems.Length; i++)
+            {
+                ParticleSystem ps = secondaryDustSystems[i];
+                if (ps == null) continue;
+
+                bool enableSystem = preset == QualityPreset.High || (preset == QualityPreset.Medium && i == 0);
+                if (enableSystem)
                 {
-                    CacheDustBaseRates();
+                    float rateMultiplier = preset == QualityPreset.High ? 1.0f : 0.55f;
+                    var emission = ps.emission;
+                    emission.rateOverTimeMultiplier = baseDustEmissionRates[i] * rateMultiplier;
+                    if (!ps.gameObject.activeSelf) ps.gameObject.SetActive(true);
+                    if (!ps.isPlaying) ps.Play(true);
                 }
-
-                for (int i = 0; i < secondaryDustSystems.Length; i++)
+                else
                 {
-                    ParticleSystem ps = secondaryDustSystems[i];
-                    if (ps == null) continue;
-
-                    bool enableSystem = preset == QualityPreset.High || (preset == QualityPreset.Medium && i == 0);
-                    if (enableSystem)
-                    {
-                        float rateMultiplier = preset == QualityPreset.High ? 1.0f : 0.55f;
-                        var emission = ps.emission;
-                        emission.rateOverTimeMultiplier = baseDustEmissionRates[i] * rateMultiplier;
-                        if (!ps.gameObject.activeSelf) ps.gameObject.SetActive(true);
-                        if (!ps.isPlaying) ps.Play(true);
-                    }
-                    else
-                    {
-                        ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-                        ps.gameObject.SetActive(false);
-                    }
+                    ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                    ps.gameObject.SetActive(false);
                 }
             }
         }

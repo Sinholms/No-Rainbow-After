@@ -156,22 +156,49 @@ namespace NoRainbowAfter.Player
             }
 
             // Jongkok adalah toggle; halangan di atas kepala dapat mencegah pemain berdiri.
-            if (input.CrouchPressed) crouchRequested = !crouchRequested;
+            UpdateStance(input.CrouchPressed, dt);
+            UpdateHorizontalVelocity(input.Move, input.SprintHeld, stress, dt, out bool sprint);
+
+            if (controller.isGrounded && verticalVelocity < 0) verticalVelocity = -2f;
+            verticalVelocity += gravity * dt;
+
+            Vector3 before = transform.position;
+            CollisionFlags flags = controller.Move((horizontalVelocity + Vector3.up * verticalVelocity) * dt);
+            if ((flags & CollisionFlags.Above) != 0 && verticalVelocity > 0) verticalVelocity = 0;
+            if ((flags & CollisionFlags.Below) != 0 && verticalVelocity < 0) verticalVelocity = -2f;
+
+            // Stamina sprint berkurang hanya ketika pemain benar-benar berpindah posisi.
+            Vector3 travelled = transform.position - before;
+            travelled.y = 0;
+            float actualSpeed = travelled.magnitude / dt;
+            UpdateStamina(sprint && travelled.sqrMagnitude > 0.000001f, dt);
+
+            UpdateStressCamera(stress, actualSpeed, dt);
+            ApplyViewRotation();
+            UpdateEyeHeight();
+        }
+
+        private void UpdateStance(bool crouchPressed, float dt)
+        {
+            if (crouchPressed) crouchRequested = !crouchRequested;
             bool alreadyLow = controller.height < standingHeight - 0.001f;
             IsCrouched = crouchRequested || (alreadyLow && !CanStand());
             float targetHeight = IsCrouched ? crouchingHeight : standingHeight;
             SetHeight(Mathf.MoveTowards(controller.height, targetHeight, stanceSpeed * dt));
+        }
 
+        private void UpdateHorizontalVelocity(Vector2 rawMove, bool sprintHeld, float stress, float dt, out bool sprintActive)
+        {
             if (exhausted && (StaminaSeconds >= sprintCapacity - 0.001f ||
-                (!input.SprintHeld && StaminaNormalized >= 0.25f)))
+                (!sprintHeld && StaminaNormalized >= 0.25f)))
             {
                 exhausted = false;
             }
 
-            Vector2 move = Vector2.ClampMagnitude(input.Move, 1f);
-            bool sprint = input.SprintHeld && move.sqrMagnitude > 0.01f && !IsCrouched &&
-                          controller.height >= standingHeight - 0.02f && !exhausted && StaminaSeconds > 0f;
-            float speed = IsCrouched ? crouchSpeed : sprint ? sprintSpeed : walkSpeed;
+            Vector2 move = Vector2.ClampMagnitude(rawMove, 1f);
+            sprintActive = sprintHeld && move.sqrMagnitude > 0.01f && !IsCrouched &&
+                           controller.height >= standingHeight - 0.02f && !exhausted && StaminaSeconds > 0f;
+            float speed = IsCrouched ? crouchSpeed : sprintActive ? sprintSpeed : walkSpeed;
 
             // Saat stres tinggi, irama langkah memperlambat gerak dan membuat Azril sedikit oleng.
             float limpFactor = stress > StressLimpOnset
@@ -189,20 +216,11 @@ namespace NoRainbowAfter.Player
 
             float accelScale = move.sqrMagnitude > .01f ? MovementScale * Mathf.Lerp(1f, 0.70f, StressGaitIntensity) : 1f;
             horizontalVelocity = Vector3.MoveTowards(horizontalVelocity, target, acceleration * accelScale * dt);
+        }
 
-            if (controller.isGrounded && verticalVelocity < 0) verticalVelocity = -2f;
-            verticalVelocity += gravity * dt;
-
-            Vector3 before = transform.position;
-            CollisionFlags flags = controller.Move((horizontalVelocity + Vector3.up * verticalVelocity) * dt);
-            if ((flags & CollisionFlags.Above) != 0 && verticalVelocity > 0) verticalVelocity = 0;
-            if ((flags & CollisionFlags.Below) != 0 && verticalVelocity < 0) verticalVelocity = -2f;
-
-            // Stamina sprint berkurang hanya ketika pemain benar-benar berpindah posisi.
-            Vector3 travelled = transform.position - before;
-            travelled.y = 0;
-            float actualSpeed = travelled.magnitude / dt;
-            IsSprinting = sprint && travelled.sqrMagnitude > 0.000001f;
+        private void UpdateStamina(bool movedWhileSprinting, float dt)
+        {
+            IsSprinting = movedWhileSprinting;
             if (IsSprinting)
             {
                 float drainScale = Mathf.Lerp(1f, 1.35f, StressGaitIntensity);
@@ -222,10 +240,6 @@ namespace NoRainbowAfter.Player
                     StaminaSeconds = Mathf.Min(sprintCapacity, StaminaSeconds + sprintCapacity / rechargeDuration * dt);
                 }
             }
-
-            UpdateStressCamera(stress, actualSpeed, dt);
-            ApplyViewRotation();
-            UpdateEyeHeight();
         }
 
         public bool CanStand()

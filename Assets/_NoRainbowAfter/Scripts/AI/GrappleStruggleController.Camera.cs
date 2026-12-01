@@ -19,6 +19,10 @@ namespace NoRainbowAfter.AI
     /// </summary>
     public sealed partial class GrappleStruggleController
     {
+        // =========================================================================
+        // State Kamera Grapple & Pemicu Impuls / Tremor
+        // =========================================================================
+
         private Transform grappleCamera;
         private Transform grappleThreat;
 
@@ -105,6 +109,10 @@ namespace NoRainbowAfter.AI
             microShakeTimer = 0f;
             sameKeyTremorTimer = 0f;
         }
+
+        // =========================================================================
+        // Pembaruan Kinematika Kamera & Transisi Masuk/Keluar Halus
+        // =========================================================================
 
         /// <summary>
         /// Dipanggil pada LateUpdate(). Menangani blend masuk, sway, hentakan A/D, tremor same-key,

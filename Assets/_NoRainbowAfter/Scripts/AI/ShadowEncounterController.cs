@@ -21,14 +21,16 @@ namespace NoRainbowAfter.AI
     /// <summary>
     /// Mengatur mesin keadaan (state machine) pertemuan dengan monster bayangan di Chapter 1.
     /// Dari Dormant, bayangan muncul (Spawn) lalu mengejar (Pursue), hingga pemain
-    /// berhasil melawan (3 pukulan), bersembunyi di balik cover/lemari, atau tertangkap.
+    /// berhasil bersembunyi di balik cover/lemari, lepas dari QTE cengkeraman (A–D), atau tertangkap.
     ///
     /// [TEKNIS KODING]
-    /// Dipecah menjadi 4 file partial class:
-    /// 1. ShadowEncounterController.cs (field SerializeField, siklus hidup, & mesin keadaan utama)
-    /// 2. ShadowEncounterController.Pursuit.cs (navigasi lorong, raycast cover, gerak lantai)
-    /// 3. ShadowEncounterController.CombatAndCapture.cs (lawan 3x, cengkeram pertama, tertangkap)
-    /// 4. ShadowEncounterController.Ui.cs (HUD prompt "[Klik Kiri] Lawan" & layar blackout)
+    /// Dipecah menjadi 6 file partial class:
+    /// 1. ShadowEncounterController.cs (field SerializeField, siklus hidup, &amp; mesin keadaan utama)
+    /// 2. ShadowEncounterController.Pursuit.cs (fase Spawn, pengejaran, lemari, &amp; evaluasi progres sembunyi)
+    /// 3. ShadowEncounterController.Navigation.cs (pemilihan waypoint lorong/kamar, gerak lantai, &amp; spawning aman)
+    /// 4. ShadowEncounterController.CombatAndCapture.cs (resolusi sembunyi, QTE lepas cengkeraman A–D, &amp; tertangkap)
+    /// 5. ShadowEncounterController.Audio.cs (inisialisasi audio, sinkronisasi jeda, langkah &amp; bisikan jarak dekat)
+    /// 6. ShadowEncounterController.Ui.cs (UI grapple QTE A–D bersama &amp; layar blackout saat tertangkap)
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public sealed partial class ShadowEncounterController : MonoBehaviour, IShadowEncounter, IAudioCueSource
@@ -187,16 +189,7 @@ namespace NoRainbowAfter.AI
             BuildRuntimeUi();
             captureFeedback = gameObject.AddComponent<FirstPersonCaptureFeedback>();
             captureFeedback.Configure(motor);
-            footstepSource = gameObject.AddComponent<AudioSource>();
-            footstepSource.playOnAwake = false;
-            footstepSource.loop = false;
-
-            whisperSource = gameObject.AddComponent<AudioSource>();
-            whisperSource.playOnAwake = false;
-            whisperSource.loop = true;
-
-            if (footstepClip == null) footstepClip = Resources.Load<AudioClip>("Audio/step");
-            if (whisperClip == null) whisperClip = Resources.Load<AudioClip>("Audio/waswes");
+            InitializeProximityAudio();
             SetMonsterActiveInWorld(false, dormantPosition, Quaternion.Euler(0f, 180f, 0f));
         }
 
@@ -352,18 +345,14 @@ namespace NoRainbowAfter.AI
             bool suspended = player != null && (player.IsPaused || player.IsInspecting || player.IsUsingLaptop);
             if (suspended)
             {
-                if (whisperSource != null && whisperSource.isPlaying)
-                {
-                    whisperSource.Pause();
-                }
+                SyncAudioSuspension(true);
                 grappleController.SetUiVisible(false);
                 captureFeedback?.Tick(0f, true, 0f);
                 RefreshUi();
                 return;
             }
             grappleController.SetUiVisible(true);
-            if (whisperSource != null && whisperClip != null && !whisperSource.isPlaying && State != ShadowEncounterState.Dormant)
-                whisperSource.UnPause();
+            SyncAudioSuspension(false);
 
             float dt = Mathf.Clamp(deltaTime, 0f, 0.1f);
             captureFeedback?.Tick(dt, false, 0f);

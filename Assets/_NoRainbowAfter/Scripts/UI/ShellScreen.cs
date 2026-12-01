@@ -10,9 +10,21 @@ namespace NoRainbowAfter.UI
 {
     public enum ShellKind { MainMenu, Gameplay, Credits }
 
-    /// <summary>Main menu, gameplay shell, and credits UI controller with smooth unscaled transitions.</summary>
-    public sealed class ShellScreen : MonoBehaviour
+    /// <summary>
+    /// Pengendali layar shell utama (Main Menu, Gameplay, dan Credits) beserta transisi fade,
+    /// panel pengaturan volume/kualitas grafis URP, dan navigasi antar-scene.
+    ///
+    /// [TEKNIS KODING]
+    /// Dipecah menjadi 2 file partial class:
+    /// 1. ShellScreen.cs (SerializeField menu, siklus hidup, navigasi tombol utama, &amp; state UI)
+    /// 2. ShellScreen.SettingsAndTransitions.cs (animasi transisi fade/scrim, panel settings, volume, &amp; kualitas grafis)
+    /// </summary>
+    public sealed partial class ShellScreen : MonoBehaviour
     {
+        // =========================================================================
+        // Palet Warna Kualitas Grafis & Referensi Komponen Inspector
+        // =========================================================================
+
         private static readonly Color QualitySelectedBg = new Color(0.70f, 0.55f, 0.34f, 0.24f);
         private static readonly Color QualityIdleBg = new Color(0f, 0f, 0f, 0f);
         private static readonly Color QualitySelectedText = new Color(0.97f, 0.93f, 0.84f, 1f);
@@ -44,6 +56,10 @@ namespace NoRainbowAfter.UI
         private RectTransform settingsScrimRect;
         private float introFadeAlpha = 1f;
         private float settingsFadeAlpha;
+
+        // =========================================================================
+        // Siklus Hidup, Pengikatan Tombol, & Navigasi Utama
+        // =========================================================================
 
         private void Awake()
         {
@@ -135,35 +151,6 @@ namespace NoRainbowAfter.UI
             else if (kind != ShellKind.MainMenu) flow.Load(GameScene.MainMenu);
         }
 
-        private void UpdateTransitions()
-        {
-            if (introFadeOverlay != null && introFadeAlpha > 0f)
-            {
-                introFadeAlpha = Mathf.MoveTowards(introFadeAlpha, 0f, Time.unscaledDeltaTime * 1.65f);
-                Color c = introFadeOverlay.color;
-                c.a = introFadeAlpha * introFadeAlpha;
-                introFadeOverlay.color = c;
-                if (introFadeAlpha <= 0.001f)
-                {
-                    introFadeAlpha = 0f;
-                    introFadeOverlay.gameObject.SetActive(false);
-                }
-            }
-
-            if (settingsCanvasGroup != null && settingsPanel != null && settingsPanel.activeSelf && settingsFadeAlpha < 1f)
-            {
-                settingsFadeAlpha = Mathf.MoveTowards(settingsFadeAlpha, 1f, Time.unscaledDeltaTime * 6.5f);
-                settingsCanvasGroup.alpha = 1f - (1f - settingsFadeAlpha) * (1f - settingsFadeAlpha);
-            }
-
-            if (settingsScrimInstance != null && settingsPanel != null && settingsPanel.activeSelf)
-            {
-                settingsScrimInstance.SetFloat("_UnscaledTime", Time.unscaledTime);
-                if (settingsScrimRect != null && settingsScrimRect.rect.height > 1f)
-                    settingsScrimInstance.SetFloat("_Aspect", settingsScrimRect.rect.width / settingsScrimRect.rect.height);
-            }
-        }
-
         private void RefreshState()
         {
             bool settingsVisible = settingsPanel != null && settingsPanel.activeSelf;
@@ -178,78 +165,10 @@ namespace NoRainbowAfter.UI
             if (statusLabel != null) statusLabel.text = flow.Status;
         }
 
-        private void ShowSettings(bool visible)
-        {
-            if (settingsPanel == null) return;
-            settingsPanel.SetActive(visible);
-            if (visible && masterVolume != null)
-            {
-                masterVolume.SetValueWithoutNotify(AudioListener.volume);
-                UpdateVolumeLabel(AudioListener.volume);
-            }
-            if (settingsCanvasGroup != null)
-            {
-                settingsFadeAlpha = visible ? 0.12f : 0f;
-                settingsCanvasGroup.alpha = visible ? settingsFadeAlpha : 0f;
-            }
-            MenuUiAudio.PlayPanelTransition();
-            RefreshState();
-            Focus(visible ? (Selectable)masterVolume : settingsButton);
-            if (!visible) PlayerPrefs.Save();
-        }
-
         private void SetMenuInteraction(bool enabled)
         {
             foreach (Button button in new[] { primaryButton, settingsButton, creditsButton, quitButton, menuButton })
                 if (button != null) button.interactable = enabled;
-        }
-
-        private void SetVolume(float value)
-        {
-            AudioListener.volume = Mathf.Clamp01(value);
-            PlayerPrefs.SetFloat("NRA.MasterVolume", AudioListener.volume);
-            UpdateVolumeLabel(AudioListener.volume);
-        }
-
-        private void UpdateVolumeLabel(float value)
-        {
-            if (volumeValue != null) volumeValue.text = Mathf.RoundToInt(value * 100f) + "%";
-        }
-
-        public void SelectQualityPreset(QualityPreset preset)
-        {
-            GraphicsQualityService.ApplyPreset(preset, savePreference: true);
-            MenuUiAudio.PlayConfirm();
-        }
-
-        private void RefreshQualityControls(QualityPreset activePreset)
-        {
-            if (qualityPresetLabel != null)
-                qualityPresetLabel.text = "Kualitas Grafis  —  " + GraphicsQualityService.GetDisplayLabel(activePreset);
-            StyleMenuQualityButton(qualityLowButton, activePreset == QualityPreset.Low);
-            StyleMenuQualityButton(qualityMediumButton, activePreset == QualityPreset.Medium);
-            StyleMenuQualityButton(qualityHighButton, activePreset == QualityPreset.High);
-        }
-
-        private static void StyleMenuQualityButton(Button button, bool selected)
-        {
-            if (button == null) return;
-            var bg = button.GetComponent<Image>();
-            if (bg != null)
-                bg.color = selected ? QualitySelectedBg : QualityIdleBg;
-
-            Transform activeBar = button.transform.Find("ActiveBar");
-            if (activeBar != null) activeBar.gameObject.SetActive(selected);
-
-            Transform outline = button.transform.Find("Border");
-            if (outline != null) outline.gameObject.SetActive(false);
-
-            var caption = button.GetComponentInChildren<Text>(true);
-            if (caption != null)
-            {
-                caption.color = selected ? QualitySelectedText : QualityIdleText;
-                caption.fontStyle = selected ? FontStyle.Bold : FontStyle.Normal;
-            }
         }
 
         private static void Focus(Selectable target)
