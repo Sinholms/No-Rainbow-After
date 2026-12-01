@@ -14,9 +14,16 @@ namespace NoRainbowAfter.AI
     /// </summary>
     public sealed class EndingPresentationController : MonoBehaviour
     {
+        [Header("Ending Backgrounds")]
+        [SerializeField] private Sprite goodEndingBackground;
+        [SerializeField] private Sprite badEndingBackground;
+        [SerializeField] private Sprite hiddenEndingBackground;
+        [SerializeField, Range(0f, 1f)] private float darkOverlayOpacity = 0.45f;
+
         private FirstPersonPlayer player;
         private Canvas canvas;
-        private Image backdrop;
+        private Image backgroundImage;
+        private Image backdropOverlay;
         private Text headerText;
         private Text bodyText;
         private Button creditsButton;
@@ -66,9 +73,21 @@ namespace NoRainbowAfter.AI
             buttonGroup.interactable = false;
             buttonGroup.blocksRaycasts = false;
 
-            Color targetBg = ending == StoryEnding.Good
-                ? new Color(0.05f, 0.07f, 0.08f, 0.98f)
-                : new Color(0.015f, 0.018f, 0.024f, 0.99f);
+            Sprite selectedSprite = ending switch
+            {
+                StoryEnding.Good => goodEndingBackground,
+                StoryEnding.Hidden => hiddenEndingBackground,
+                _ => badEndingBackground
+            };
+
+            bool hasSprite = selectedSprite != null;
+            backgroundImage.sprite = selectedSprite;
+            backgroundImage.enabled = hasSprite;
+            backgroundImage.color = new Color(1f, 1f, 1f, 0f);
+
+            Color targetOverlay = ending == StoryEnding.Good
+                ? new Color(0.05f, 0.07f, 0.08f, hasSprite ? darkOverlayOpacity : 0.98f)
+                : new Color(0.015f, 0.018f, 0.024f, hasSprite ? darkOverlayOpacity : 0.99f);
 
             headerText.text = ending switch
             {
@@ -85,14 +104,14 @@ namespace NoRainbowAfter.AI
             bodyText.text = ending switch
             {
                 StoryEnding.Good =>
-                    "Azril berhenti berlari dan menatap bayangan itu tanpa bersembunyi lagi.\n\n" +
-                    "Rasa bersalah yang ia pendam perlahan menemukan jalan pulang. Bulan demi bulan berlalu, Azril kembali menghadiri kelas, menyelesaikan kuliahnya hingga hari wisuda, dan di antara tumpukan ucapan selamat ia menemukan sepucuk surat di antara hadiah yang ia terima.",
+                    "''Selamat ya, Azril!''\n\n" +
+                    "Begitu ucapan-ucapan yang ia terima di hari wisudanya. Mungkin salah satunya adalah dari seorang yang berharga, yang dengan berat hati ia terima kepergiannya. Bagaimanapun, hidup harus terus berjalan.",
                 StoryEnding.Hidden =>
-                    "Dua menit penuh rasa takut berakhir di balik kegelapan.\n\n" +
-                    "Azril tidak sanggup menghadapi bayangan itu, tetapi pesan yang sempat ia kirim ke ponsel Ella di malam sebelum lembur ternyata bergetar dengan balasan baru. Di ujung pesan itu terungkap bahwa Ella ternyata masih hidup dan baru saja sadar.",
+                    "Maafkan Aku, Ella\n\n" +
+                    "Aku tak bisa menemuimu. Aku tak bisa menatapmu. Aku tak bisa mengucapkan selamat tinggal. Aku tak bisa menghapus rasa bersalah yang akan melahapku hidup-hidup. Maafkan aku... maafkan aku...\n\n",
                 _ =>
-                    "Azril terus bersembunyi hingga suara langkah itu lenyap bersama waktu.\n\n" +
-                    "Ponsel di kamar kos tetap sepi, hanya menyisakan satu pesan terakhir dari Bayu yang tak pernah sempat terjawab. Kabur dari trauma hanya meninggalkan keheningan yang semakin dalam."
+                    "Selamat Tinggal dan Selamat Malam\n\n" +
+                    "Mungkin semua ini memang kesalahanku."
             };
             bodyText.color = new Color(0.86f, 0.90f, 0.90f, 0f);
 
@@ -101,7 +120,11 @@ namespace NoRainbowAfter.AI
             {
                 t += Time.unscaledDeltaTime;
                 float a = Mathf.Clamp01(t / 1.1f);
-                backdrop.color = new Color(targetBg.r, targetBg.g, targetBg.b, a * targetBg.a);
+                if (hasSprite)
+                {
+                    backgroundImage.color = new Color(1f, 1f, 1f, a);
+                }
+                backdropOverlay.color = new Color(targetOverlay.r, targetOverlay.g, targetOverlay.b, a * targetOverlay.a);
                 yield return null;
             }
 
@@ -147,14 +170,26 @@ namespace NoRainbowAfter.AI
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
 
-            var bgGo = new GameObject("Backdrop", typeof(RectTransform), typeof(Image));
+            // Layer 1: Gambar Background Ending
+            var imgGo = new GameObject("BackgroundImage", typeof(RectTransform), typeof(Image));
+            imgGo.transform.SetParent(root.transform, false);
+            var imgRect = (RectTransform)imgGo.transform;
+            imgRect.anchorMin = Vector2.zero;
+            imgRect.anchorMax = Vector2.one;
+            imgRect.offsetMin = imgRect.offsetMax = Vector2.zero;
+            backgroundImage = imgGo.GetComponent<Image>();
+            backgroundImage.preserveAspect = false;
+            backgroundImage.color = Color.clear;
+
+            // Layer 2: Lapisan Gelap Tipis agar Teks Tetap Terbaca
+            var bgGo = new GameObject("BackdropOverlay", typeof(RectTransform), typeof(Image));
             bgGo.transform.SetParent(root.transform, false);
             var bgRect = (RectTransform)bgGo.transform;
             bgRect.anchorMin = Vector2.zero;
             bgRect.anchorMax = Vector2.one;
             bgRect.offsetMin = bgRect.offsetMax = Vector2.zero;
-            backdrop = bgGo.GetComponent<Image>();
-            backdrop.color = Color.clear;
+            backdropOverlay = bgGo.GetComponent<Image>();
+            backdropOverlay.color = Color.clear;
 
             headerText = CreateText("EndingTitle", root.transform, "", 42, FontStyle.Bold,
                 new Vector2(0f, 190f), new Vector2(1200f, 70f));

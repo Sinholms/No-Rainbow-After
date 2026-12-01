@@ -428,29 +428,272 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: NoRainbowAfter.Narrative::NoRainbowAfter.Narrative.PrologueDirector
   nextGameplaySceneName: Chapter1
-  fadeDuration: 1.2
-  typewriterSpeed: 0.03
+  typewriterCharsPerSecond: 38
+  videoFadeDuration: 0.8
+  endFadeDuration: 1.2
+  prologueBgm: {fileID: 8300000, guid: 8b582be748ec2824da359b33e32c38a2, type: 3}
+  bgmVolume: 0.53
   steps:
-  - videoClip: {fileID: 0}
+  - speaker: Bapak
+    dialogueText: "Nak\u2026 maaf ya bapak belum bisa transfer uang."
+    videoClip: {fileID: 32900000, guid: 0edd1f82d68e97e41a5005b6654368ff, type: 3}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
     soundEffect: {fileID: 0}
-    speaker: Azril
-    dialogueText: Selamat pagi.
-  - videoClip: {fileID: 0}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Bapak
+    dialogueText: Si Bima harus bayar sekolah. Kalau nggak, dia nggak bisa ikut ujian
+    videoClip: {fileID: 0}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
     soundEffect: {fileID: 0}
-    speaker: Azril
-    dialogueText: Hai.
-  - videoClip: {fileID: 0}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Azril
+    dialogueText: Nggak apa apa, Pak. Uang Azril masih cukup kok
+    videoClip: {fileID: 0}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
     soundEffect: {fileID: 0}
-    speaker: Ella
-    dialogueText: Selamat pagi.
-  - videoClip: {fileID: 0}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Azril
+    dialogueText: Udah dulu ya, Pak. Azril mau berangkat kerja dulu
+    videoClip: {fileID: 32900000, guid: db79791d708f8de4691ec26473112538, type: 3}
+    loopVideo: 1
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
     soundEffect: {fileID: 0}
-    speaker: Ella
-    dialogueText: Apa itu?
-  - videoClip: {fileID: 0}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Bapak
+    dialogueText: 'Lho, kok berangkat kerja? '
+    videoClip: {fileID: 0}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
     soundEffect: {fileID: 0}
-    speaker: Azril
-    dialogueText: Entahlah.
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Bapak
+    dialogueText: Katanya hari ini ada kelas?
+    videoClip: {fileID: 0}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
+    soundEffect: {fileID: 0}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Azril
+    dialogueText: Kelasnya nanti sore, Pak. Nanti izin dulu dari kerjaan. Azril berangkat dulu ya, Pak
+    videoClip: {fileID: 0}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
+    soundEffect: {fileID: 0}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Bapak
+    dialogueText: ....Iya, hati-hati ya Nak
+    videoClip: {fileID: 0}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
+    soundEffect: {fileID: 0}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: 
+    dialogueText: ...
+    videoClip: {fileID: 0}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 1
+    clearToBlack: 0
+    soundEffect: {fileID: 8300000, guid: 6553173d75a13ad4dbb792bd9031e5eb, type: 3}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: 
+    dialogueText: 
+    videoClip: {fileID: 32900000, guid: 23ffc59f98d7da141a4afc80737e8889, type: 3}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 1
+    clearToBlack: 0
+    soundEffect: {fileID: 8300000, guid: 9877145d3a6bb714a94684b2c0000f61, type: 3}
+    stopSfxOnNextStep: 1
+    stopBgm: 0
+  - speaker: 
+    dialogueText: 
+    videoClip: {fileID: 32900000, guid: 3817c63939534224191331ecadd7cee3, type: 3}
+    loopVideo: 0
+    fadeInVideo: 1
+    fadeOutVideo: 1
+    clearToBlack: 0
+    soundEffect: {fileID: 8300000, guid: 30906b8520300d34a9c06fc2abde8405, type: 3}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: 
+    dialogueText: 
+    videoClip: {fileID: 32900000, guid: c795d5c25a761ee4ba2165db2a51a664, type: 3}
+    loopVideo: 0
+    fadeInVideo: 1
+    fadeOutVideo: 0
+    clearToBlack: 0
+    soundEffect: {fileID: 0}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Ella
+    dialogueText: '"azrill, nanti jadi kan nganterin aku ke halte?"'
+    videoClip: {fileID: 32900000, guid: b597d8a9a6b275044b4218a7ac7c4983, type: 3}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
+    soundEffect: {fileID: 8300000, guid: b85e337dd0001734fadd3e2137dbc716, type: 3}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Ella
+    dialogueText: '"aku tunggu di bawah yaa. mau hujan nih!"'
+    videoClip: {fileID: 32900000, guid: b597d8a9a6b275044b4218a7ac7c4983, type: 3}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 1
+    clearToBlack: 0
+    soundEffect: {fileID: 8300000, guid: b85e337dd0001734fadd3e2137dbc716, type: 3}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Ella
+    dialogueText: Ga kerasa kita udah mau skripsian aja ya
+    videoClip: {fileID: 32900000, guid: 8dcc3a2a7d1698d459d83241dd977f7d, type: 3}
+    loopVideo: 1
+    fadeInVideo: 1
+    fadeOutVideo: 0
+    clearToBlack: 0
+    soundEffect: {fileID: 8300000, guid: a5aee8132ac263a4b954ae22c43ce9ac, type: 3}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Azril
+    dialogueText: Iya, perasaan baru kemaren jadi maba
+    videoClip: {fileID: 0}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
+    soundEffect: {fileID: 0}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Ella
+    dialogueText: "Abis skripsian, lulus, wisuda\u2026 iya kan?"
+    videoClip: {fileID: 0}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
+    soundEffect: {fileID: 0}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Azril
+    dialogueText: Iya kali...
+    videoClip: {fileID: 0}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
+    soundEffect: {fileID: 0}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Ella
+    dialogueText: Pokoknya kita harus lulus tepat waktu ya, Ril
+    videoClip: {fileID: 0}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
+    soundEffect: {fileID: 0}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Ella
+    dialogueText: Masa masuknya bareng, lulusnya ga bareng juga?
+    videoClip: {fileID: 0}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
+    soundEffect: {fileID: 0}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Azril
+    dialogueText: "Semoga bisa ya, El\u2026"
+    videoClip: {fileID: 0}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
+    soundEffect: {fileID: 0}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Ella
+    dialogueText: Kamu kenapa, Ril? Kok kaya ga semangat hidup gitu sih?
+    videoClip: {fileID: 0}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
+    soundEffect: {fileID: 0}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Azril
+    dialogueText: Eh? Aku ga kenapa kenapa, loh. Liat nih.
+    videoClip: {fileID: 0}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
+    soundEffect: {fileID: 0}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Ella
+    dialogueText: "Hmm\u2026 tetep kaya beda deh"
+    videoClip: {fileID: 0}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
+    soundEffect: {fileID: 0}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Azril
+    dialogueText: Aman kok, kayanya aku cuma kecapean-
+    videoClip: {fileID: 0}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 0
+    clearToBlack: 0
+    soundEffect: {fileID: 0}
+    stopSfxOnNextStep: 0
+    stopBgm: 0
+  - speaker: Ella
+    dialogueText: Eh, RIL!! AWAS!!
+    videoClip: {fileID: 0}
+    loopVideo: 0
+    fadeInVideo: 0
+    fadeOutVideo: 1
+    clearToBlack: 1
+    soundEffect: {fileID: 8300000, guid: 5cefb21d01b57b6448b3ca546e8eaafb, type: 3}
+    stopSfxOnNextStep: 0
+    stopBgm: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
