@@ -5,12 +5,21 @@ namespace NoRainbowAfter.AI
 {
     /// <summary>
     /// UI minimalis grapple A–D di area mid-lower layar (dekat titik fokus tengah):
-    /// indikator tombol [A] & [D] berdampingan dengan sorotan dinamis tombol berikutnya,
+    /// indikator tombol [A] &amp; [D] berdampingan dengan sorotan dinamis tombol berikutnya,
     /// pulse terarah ke tombol lawan saat same-key panic, bar progres menyatu,
     /// serta efek vignette tepi layar yang perlahan menipis mendekati 100%.
+    ///
+    /// [GRAFIKA KOMPUTER]
+    /// - Membangun Texture2D vignet radial 128x128 secara prosedural menggunakan jarak Euklidean
+    ///   dan kurva Mathf.SmoothStep agar pinggiran layar tergelapkan tanpa aset tekstur tambahan.
+    /// - Interpolasi warna Color.Lerp (merah marun -&gt; amber -&gt; ivory) mengikuti progres lepas.
     /// </summary>
     public sealed partial class GrappleStruggleController
     {
+        // =========================================================================
+        // Konstanta Layout, Palet Keycap, & State Animasi UI
+        // =========================================================================
+
         private const float KeycapSize = 64f;
         private const float KeycapSpacing = 54f;
         private const float ProgressBarWidth = 228f;
@@ -27,31 +36,43 @@ namespace NoRainbowAfter.AI
         private static readonly Color TextIdle = new Color(0.62f, 0.70f, 0.74f, 0.76f);
         private static readonly Color TextActive = new Color(0.97f, 0.95f, 0.89f, 1.0f);
 
+        private static readonly Color BarLowColor = new Color(0.84f, 0.22f, 0.20f, 0.96f);
+        private static readonly Color BarMidColor = new Color(0.92f, 0.68f, 0.34f, 0.98f);
+        private static readonly Color BarHighColor = new Color(0.94f, 0.96f, 0.90f, 1.0f);
+
+        private sealed class KeycapView
+        {
+            public RectTransform Rect;
+            public Image Bg;
+            public Image Border;
+            public Image PulseRing;
+            public Text Label;
+            public Vector2 BasePos;
+            public float PunchTimer;
+            public float JitterTimer;
+        }
+
+        private readonly KeycapView keyA = new KeycapView { BasePos = new Vector2(-KeycapSpacing, 4f) };
+        private readonly KeycapView keyD = new KeycapView { BasePos = new Vector2(KeycapSpacing, 4f) };
+
         private GameObject grappleUiRoot;
         private Image edgeVignetteImage;
         private Texture2D edgeVignetteTex;
         private Sprite edgeVignetteSprite;
 
-        private RectTransform keyARect;
-        private RectTransform keyDRect;
-        private Image keyABg;
-        private Image keyDBg;
-        private Image keyABorder;
-        private Image keyDBorder;
-        private Image keyAPulseRing;
-        private Image keyDPulseRing;
-        private Text keyALabel;
-        private Text keyDLabel;
-
+        private RectTransform struggleFillRect;
         private Image struggleFillBar;
         private Text grappleTimerLabel;
 
-        private float keyAPunchTimer;
-        private float keyDPunchTimer;
-        private float keyAJitterTimer;
-        private float keyDJitterTimer;
         private float oppositePulseTimer;
         private GrappleKey oppositePulseTarget = GrappleKey.None;
+
+        private KeycapView KeycapFor(GrappleKey key) =>
+            key == GrappleKey.LeftA ? keyA : (key == GrappleKey.RightD ? keyD : null);
+
+        // =========================================================================
+        // Konstruksi UI Mid-Lower & Vignet Radial Prosedural
+        // =========================================================================
 
         public void BuildUi(Transform parentCanvas, Font font)
         {
@@ -59,116 +80,101 @@ namespace NoRainbowAfter.AI
             {
                 return;
             }
-
-            if (font == null)
-            {
-                font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            }
+            font ??= Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
             grappleUiRoot = new GameObject("GrappleStruggleUI", typeof(RectTransform));
             grappleUiRoot.transform.SetParent(parentCanvas, false);
-            var rootRect = (RectTransform)grappleUiRoot.transform;
-            rootRect.anchorMin = Vector2.zero;
-            rootRect.anchorMax = Vector2.one;
-            rootRect.offsetMin = Vector2.zero;
-            rootRect.offsetMax = Vector2.zero;
+            Stretch((RectTransform)grappleUiRoot.transform);
 
-            // 1. Edge vignette prosedural: pekat di awal grapple, perlahan menipis saat progres mendekati 100%.
             BuildEdgeVignette(grappleUiRoot.transform);
 
-            // 2. Kontainer fokus mid-lower (dekat tengah layar, tidak di pojok)
-            var cluster = new GameObject("StrugglePromptCluster", typeof(RectTransform));
-            cluster.transform.SetParent(grappleUiRoot.transform, false);
-            var clusterRect = (RectTransform)cluster.transform;
-            clusterRect.anchorMin = new Vector2(0.5f, 0.31f);
-            clusterRect.anchorMax = new Vector2(0.5f, 0.31f);
-            clusterRect.pivot = new Vector2(0.5f, 0.5f);
-            clusterRect.sizeDelta = new Vector2(320f, 150f);
+            var cluster = CreateRect(grappleUiRoot.transform, "StrugglePromptCluster",
+                new Vector2(0.5f, 0.31f), new Vector2(0.5f, 0.31f), Vector2.zero, new Vector2(320f, 150f));
 
-            // Label minimalis di atas [A] [D]
-            var headerGo = new GameObject("StruggleTitle", typeof(RectTransform), typeof(Text), typeof(Shadow));
-            headerGo.transform.SetParent(cluster.transform, false);
-            var headerRect = (RectTransform)headerGo.transform;
-            headerRect.anchorMin = headerRect.anchorMax = new Vector2(0.5f, 0.5f);
-            headerRect.anchoredPosition = new Vector2(0f, 56f);
-            headerRect.sizeDelta = new Vector2(280f, 26f);
-            var headerText = headerGo.GetComponent<Text>();
-            headerText.font = font;
-            headerText.fontSize = 15;
-            headerText.fontStyle = FontStyle.Bold;
-            headerText.alignment = TextAnchor.MiddleCenter;
-            headerText.color = new Color(0.92f, 0.90f, 0.85f, 0.88f);
-            headerText.text = "LEPASKAN  ·  BERGANTIAN";
-            headerText.raycastTarget = false;
-            var headerShadow = headerGo.GetComponent<Shadow>();
-            headerShadow.effectColor = new Color(0f, 0f, 0f, 0.90f);
-            headerShadow.effectDistance = new Vector2(1.2f, -1.2f);
+            CreateLabel(cluster, "StruggleTitle", "LEPASKAN  ·  BERGANTIAN", font, 15, FontStyle.Bold,
+                new Color(0.92f, 0.90f, 0.85f, 0.88f), new Vector2(0f, 56f), new Vector2(280f, 26f),
+                new Vector2(1.2f, -1.2f), 0.90f);
 
-            // Indikator tombol A & D berdampingan
-            BuildKeycap(cluster.transform, "KeyA", "A", new Vector2(-KeycapSpacing, 4f), font,
-                out keyARect, out keyABg, out keyABorder, out keyAPulseRing, out keyALabel);
-            BuildKeycap(cluster.transform, "KeyD", "D", new Vector2(KeycapSpacing, 4f), font,
-                out keyDRect, out keyDBg, out keyDBorder, out keyDPulseRing, out keyDLabel);
+            BuildKeycap(cluster, "KeyA", "A", keyA, font);
+            BuildKeycap(cluster, "KeyD", "D", keyD, font);
 
-            // Panah kecil halus di tengah antara A dan D
-            var sepGo = new GameObject("SwapGlyph", typeof(RectTransform), typeof(Text));
-            sepGo.transform.SetParent(cluster.transform, false);
-            var sepRect = (RectTransform)sepGo.transform;
-            sepRect.anchorMin = sepRect.anchorMax = new Vector2(0.5f, 0.5f);
-            sepRect.anchoredPosition = new Vector2(0f, 4f);
-            sepRect.sizeDelta = new Vector2(36f, 36f);
-            var sepText = sepGo.GetComponent<Text>();
-            sepText.font = font;
-            sepText.fontSize = 20;
-            sepText.alignment = TextAnchor.MiddleCenter;
-            sepText.color = new Color(0.75f, 0.80f, 0.82f, 0.65f);
-            sepText.text = "⇄";
-            sepText.raycastTarget = false;
+            CreateLabel(cluster, "SwapGlyph", "⇄", font, 20, FontStyle.Normal,
+                new Color(0.75f, 0.80f, 0.82f, 0.65f), new Vector2(0f, 4f), new Vector2(36f, 36f));
 
-            // 3. Progress bar menyatu tepat di bawah tombol A–D
-            var barBgGo = new GameObject("StruggleBarBG", typeof(RectTransform), typeof(Image));
-            barBgGo.transform.SetParent(cluster.transform, false);
-            var barBgRect = (RectTransform)barBgGo.transform;
-            barBgRect.anchorMin = barBgRect.anchorMax = new Vector2(0.5f, 0.5f);
-            barBgRect.anchoredPosition = new Vector2(0f, -44f);
-            barBgRect.sizeDelta = new Vector2(ProgressBarWidth, 10f);
-            var barBgImg = barBgGo.GetComponent<Image>();
-            barBgImg.color = new Color(0.04f, 0.055f, 0.07f, 0.88f);
-            barBgImg.raycastTarget = false;
+            // Bar progres menggunakan anchorMax X pada child agar akurat tanpa sprite khusus Image.Type.Filled.
+            var barBg = CreateImage(cluster, "StruggleBarBG", new Color(0.04f, 0.055f, 0.07f, 0.88f),
+                new Vector2(0f, -44f), new Vector2(ProgressBarWidth, 10f));
+            var barTrack = new GameObject("StruggleBarTrack", typeof(RectTransform)).GetComponent<RectTransform>();
+            barTrack.SetParent(barBg.transform, false);
+            Stretch(barTrack, 1.5f);
 
-            var barFillGo = new GameObject("StruggleBarFill", typeof(RectTransform), typeof(Image));
-            barFillGo.transform.SetParent(barBgGo.transform, false);
-            var barFillRect = (RectTransform)barFillGo.transform;
-            barFillRect.anchorMin = Vector2.zero;
-            barFillRect.anchorMax = Vector2.one;
-            barFillRect.offsetMin = new Vector2(1.5f, 1.5f);
-            barFillRect.offsetMax = new Vector2(-1.5f, -1.5f);
-            struggleFillBar = barFillGo.GetComponent<Image>();
-            struggleFillBar.color = new Color(0.86f, 0.28f, 0.24f, 0.96f);
-            struggleFillBar.type = Image.Type.Filled;
-            struggleFillBar.fillMethod = Image.FillMethod.Horizontal;
-            struggleFillBar.fillAmount = settings.initialProgress;
-            struggleFillBar.raycastTarget = false;
+            var barFillImg = CreateImage(barTrack, "StruggleBarFill", BarLowColor, Vector2.zero, Vector2.zero);
+            struggleFillBar = barFillImg;
+            struggleFillRect = barFillImg.rectTransform;
+            struggleFillRect.anchorMin = Vector2.zero;
+            struggleFillRect.anchorMax = new Vector2(settings.initialProgress, 1f);
+            struggleFillRect.offsetMin = Vector2.zero;
+            struggleFillRect.offsetMax = Vector2.zero;
 
-            // 4. Countdown tipis di bawah bar
-            var timerGo = new GameObject("GrappleCountdown", typeof(RectTransform), typeof(Text), typeof(Shadow));
-            timerGo.transform.SetParent(cluster.transform, false);
-            var timerRect = (RectTransform)timerGo.transform;
-            timerRect.anchorMin = timerRect.anchorMax = new Vector2(0.5f, 0.5f);
-            timerRect.anchoredPosition = new Vector2(0f, -64f);
-            timerRect.sizeDelta = new Vector2(140f, 22f);
-            grappleTimerLabel = timerGo.GetComponent<Text>();
-            grappleTimerLabel.font = font;
-            grappleTimerLabel.fontSize = 15;
-            grappleTimerLabel.alignment = TextAnchor.MiddleCenter;
-            grappleTimerLabel.color = new Color(0.90f, 0.62f, 0.54f, 0.82f);
-            grappleTimerLabel.raycastTarget = false;
-            var timerShadow = timerGo.GetComponent<Shadow>();
-            timerShadow.effectColor = new Color(0f, 0f, 0f, 0.85f);
-            timerShadow.effectDistance = new Vector2(1f, -1f);
+            grappleTimerLabel = CreateLabel(cluster, "GrappleCountdown", string.Empty, font, 15, FontStyle.Normal,
+                new Color(0.90f, 0.62f, 0.54f, 0.82f), new Vector2(0f, -64f), new Vector2(140f, 22f),
+                new Vector2(1f, -1f), 0.85f);
 
             grappleUiRoot.SetActive(false);
         }
+
+        private static void BuildKeycap(Transform parent, string name, string letter, KeycapView view, Font font)
+        {
+            view.Rect = CreateRect(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                view.BasePos, new Vector2(KeycapSize, KeycapSize));
+
+            view.PulseRing = CreateImage(view.Rect, "OppositePulseRing",
+                new Color(BorderNudge.r, BorderNudge.g, BorderNudge.b, 0f), Vector2.zero, Vector2.zero);
+            Stretch(view.PulseRing.rectTransform, -4f);
+            view.PulseRing.enabled = false;
+
+            view.Border = CreateImage(view.Rect, "Border", BorderIdle, Vector2.zero, Vector2.zero);
+            Stretch(view.Border.rectTransform);
+
+            view.Bg = CreateImage(view.Rect, "Fill", KeyBgIdle, Vector2.zero, Vector2.zero);
+            Stretch(view.Bg.rectTransform, 2.5f);
+
+            view.Label = CreateLabel(view.Rect, "Letter", letter, font, 30, FontStyle.Bold,
+                TextActive, Vector2.zero, Vector2.zero, new Vector2(1.2f, -1.4f), 0.90f);
+            Stretch(view.Label.rectTransform);
+        }
+
+        private void BuildEdgeVignette(Transform parent)
+        {
+            var vigImg = CreateImage(parent, "GrappleEdgeVignette", new Color(0.18f, 0.015f, 0.018f, 0f), Vector2.zero, Vector2.zero);
+            vigImg.transform.SetAsFirstSibling();
+            Stretch(vigImg.rectTransform);
+
+            const int size = 128;
+            edgeVignetteTex = new Texture2D(size, size, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                float ny = ((y + 0.5f) / size - 0.5f) * 2f;
+                for (int x = 0; x < size; x++)
+                {
+                    float nx = ((x + 0.5f) / size - 0.5f) * 2f;
+                    float dist = Mathf.Sqrt(nx * nx + ny * ny);
+                    float alpha = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 1.32f, dist));
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            }
+            edgeVignetteTex.SetPixels(pixels);
+            edgeVignetteTex.Apply();
+
+            edgeVignetteSprite = Sprite.Create(edgeVignetteTex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+            edgeVignetteImage = vigImg;
+            edgeVignetteImage.sprite = edgeVignetteSprite;
+        }
+
+        // =========================================================================
+        // Siklus Tampil, Umpan Balik Input, & Pembaruan Animasi Per Frame
+        // =========================================================================
 
         public void SetUiVisible(bool visible)
         {
@@ -180,10 +186,10 @@ namespace NoRainbowAfter.AI
 
         private void ShowUiOnBegin()
         {
-            keyAPunchTimer = 0f;
-            keyDPunchTimer = 0f;
-            keyAJitterTimer = 0f;
-            keyDJitterTimer = 0f;
+            keyA.PunchTimer = 0f;
+            keyA.JitterTimer = 0f;
+            keyD.PunchTimer = 0f;
+            keyD.JitterTimer = 0f;
             oppositePulseTimer = 0f;
             oppositePulseTarget = GrappleKey.None;
 
@@ -209,15 +215,11 @@ namespace NoRainbowAfter.AI
 
         private void TriggerAlternatingUiFeedback(GrappleKey pressed)
         {
-            if (pressed == GrappleKey.LeftA)
+            var view = KeycapFor(pressed);
+            if (view != null)
             {
-                keyAPunchTimer = 0.14f;
-                keyAJitterTimer = 0f;
-            }
-            else if (pressed == GrappleKey.RightD)
-            {
-                keyDPunchTimer = 0.14f;
-                keyDJitterTimer = 0f;
+                view.PunchTimer = 0.14f;
+                view.JitterTimer = 0f;
             }
             oppositePulseTimer = 0f;
             oppositePulseTarget = GrappleKey.None;
@@ -225,13 +227,10 @@ namespace NoRainbowAfter.AI
 
         private void TriggerSameKeyUiFeedback(GrappleKey repeated, GrappleKey opposite)
         {
-            if (repeated == GrappleKey.LeftA)
+            var view = KeycapFor(repeated);
+            if (view != null)
             {
-                keyAJitterTimer = 0.16f;
-            }
-            else if (repeated == GrappleKey.RightD)
-            {
-                keyDJitterTimer = 0.16f;
+                view.JitterTimer = 0.16f;
             }
             oppositePulseTarget = opposite;
             oppositePulseTimer = 0.42f;
@@ -244,39 +243,22 @@ namespace NoRainbowAfter.AI
                 return;
             }
 
-            keyAPunchTimer = Mathf.Max(0f, keyAPunchTimer - dt);
-            keyDPunchTimer = Mathf.Max(0f, keyDPunchTimer - dt);
-            keyAJitterTimer = Mathf.Max(0f, keyAJitterTimer - dt);
-            keyDJitterTimer = Mathf.Max(0f, keyDJitterTimer - dt);
             oppositePulseTimer = Mathf.Max(0f, oppositePulseTimer - dt);
+            UpdateKeycapVisual(keyA, dt, recommendedKey == GrappleKey.LeftA,
+                oppositePulseTarget == GrappleKey.LeftA ? oppositePulseTimer : 0f);
+            UpdateKeycapVisual(keyD, dt, recommendedKey == GrappleKey.RightD,
+                oppositePulseTarget == GrappleKey.RightD ? oppositePulseTimer : 0f);
 
-            UpdateKeycapVisual(
-                keyARect, keyABg, keyABorder, keyAPulseRing, keyALabel,
-                basePos: new Vector2(-KeycapSpacing, 4f),
-                isRecommended: recommendedKey == GrappleKey.LeftA,
-                punchTimer: keyAPunchTimer,
-                jitterTimer: keyAJitterTimer,
-                nudgeTimer: oppositePulseTarget == GrappleKey.LeftA ? oppositePulseTimer : 0f);
-
-            UpdateKeycapVisual(
-                keyDRect, keyDBg, keyDBorder, keyDPulseRing, keyDLabel,
-                basePos: new Vector2(KeycapSpacing, 4f),
-                isRecommended: recommendedKey == GrappleKey.RightD,
-                punchTimer: keyDPunchTimer,
-                jitterTimer: keyDJitterTimer,
-                nudgeTimer: oppositePulseTarget == GrappleKey.RightD ? oppositePulseTimer : 0f);
-
+            float p = Mathf.Clamp01(struggleProgress);
+            if (struggleFillRect != null)
+            {
+                struggleFillRect.anchorMax = new Vector2(p, 1f);
+            }
             if (struggleFillBar != null)
             {
-                float p = Mathf.Clamp01(struggleProgress);
-                struggleFillBar.fillAmount = p;
-                // Warna bar bertransisi halus dari merah marun -> amber hangat -> ivory cerah saat hampir lepas.
-                Color lowCol = new Color(0.84f, 0.22f, 0.20f, 0.96f);
-                Color midCol = new Color(0.92f, 0.68f, 0.34f, 0.98f);
-                Color highCol = new Color(0.94f, 0.96f, 0.90f, 1.0f);
                 struggleFillBar.color = p < 0.55f
-                    ? Color.Lerp(lowCol, midCol, p / 0.55f)
-                    : Color.Lerp(midCol, highCol, (p - 0.55f) / 0.45f);
+                    ? Color.Lerp(BarLowColor, BarMidColor, p / 0.55f)
+                    : Color.Lerp(BarMidColor, BarHighColor, (p - 0.55f) / 0.45f);
             }
 
             if (grappleTimerLabel != null)
@@ -286,202 +268,61 @@ namespace NoRainbowAfter.AI
 
             if (edgeVignetteImage != null)
             {
-                // Vignette menipis seiring progres lepas mendekati 100%, ditambah denyut lembut.
-                float remainingGrip = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(struggleProgress));
+                float remainingGrip = 1f - Mathf.SmoothStep(0f, 1f, p);
                 float pulse = 1f + Mathf.Sin(grappleElapsed * 7.5f) * 0.08f * remainingGrip;
                 float alpha = Mathf.Clamp01(settings.vignetteMaxAlpha * remainingGrip * pulse);
                 edgeVignetteImage.color = new Color(0.18f, 0.015f, 0.018f, alpha);
             }
         }
 
-        private void UpdateKeycapVisual(
-            RectTransform rect,
-            Image bg,
-            Image border,
-            Image pulseRing,
-            Text label,
-            Vector2 basePos,
-            bool isRecommended,
-            float punchTimer,
-            float jitterTimer,
-            float nudgeTimer)
+        private void UpdateKeycapVisual(KeycapView view, float dt, bool isRecommended, float nudgeTimer)
         {
-            if (rect == null)
+            view.PunchTimer = Mathf.Max(0f, view.PunchTimer - dt);
+            view.JitterTimer = Mathf.Max(0f, view.JitterTimer - dt);
+            if (view.Rect == null)
             {
                 return;
             }
 
-            float scale = isRecommended
-                ? 1.04f + Mathf.Sin(grappleElapsed * 9.5f) * 0.035f
-                : 0.93f;
-
-            if (punchTimer > 0f)
-            {
-                scale += (punchTimer / 0.14f) * 0.14f;
-            }
+            float scale = isRecommended ? 1.04f + Mathf.Sin(grappleElapsed * 9.5f) * 0.035f : 0.93f;
+            if (view.PunchTimer > 0f) scale += (view.PunchTimer / 0.14f) * 0.14f;
+            if (nudgeTimer > 0f) scale += Mathf.Sin((nudgeTimer / 0.42f) * Mathf.PI) * 0.12f;
 
             Vector2 offset = Vector2.zero;
-            if (jitterTimer > 0f)
+            if (view.JitterTimer > 0f)
             {
-                float amp = (jitterTimer / 0.16f) * 5.5f;
-                offset.x = Mathf.Sin(grappleElapsed * 78f) * amp;
+                offset.x = Mathf.Sin(grappleElapsed * 78f) * ((view.JitterTimer / 0.16f) * 5.5f);
             }
 
-            if (nudgeTimer > 0f)
+            view.Rect.localScale = Vector3.one * scale;
+            view.Rect.anchoredPosition = view.BasePos + offset;
+
+            if (view.Bg != null)
             {
-                float nt = nudgeTimer / 0.42f;
-                scale += Mathf.Sin(nt * Mathf.PI) * 0.12f;
+                view.Bg.color = view.PunchTimer > 0f ? Color.Lerp(KeyBgActive, KeyBgPunch, view.PunchTimer / 0.14f)
+                    : view.JitterTimer > 0f ? Color.Lerp(KeyBgIdle, KeyBgSameKey, view.JitterTimer / 0.16f)
+                    : (isRecommended ? KeyBgActive : KeyBgIdle);
             }
-
-            rect.localScale = Vector3.one * scale;
-            rect.anchoredPosition = basePos + offset;
-
-            if (bg != null)
+            if (view.Border != null)
             {
-                if (punchTimer > 0f) bg.color = Color.Lerp(KeyBgActive, KeyBgPunch, punchTimer / 0.14f);
-                else if (jitterTimer > 0f) bg.color = Color.Lerp(KeyBgIdle, KeyBgSameKey, jitterTimer / 0.16f);
-                else bg.color = isRecommended ? KeyBgActive : KeyBgIdle;
+                view.Border.color = nudgeTimer > 0f
+                    ? Color.Lerp(BorderActive, BorderNudge, nudgeTimer / 0.42f)
+                    : (isRecommended ? BorderActive : BorderIdle);
             }
-
-            if (border != null)
+            if (view.Label != null)
             {
-                if (nudgeTimer > 0f) border.color = Color.Lerp(BorderActive, BorderNudge, nudgeTimer / 0.42f);
-                else border.color = isRecommended ? BorderActive : BorderIdle;
+                view.Label.color = (isRecommended || view.PunchTimer > 0f) ? TextActive : TextIdle;
             }
-
-            if (label != null)
+            if (view.PulseRing != null)
             {
-                label.color = (isRecommended || punchTimer > 0f) ? TextActive : TextIdle;
-            }
-
-            if (pulseRing != null)
-            {
+                view.PulseRing.enabled = nudgeTimer > 0f;
                 if (nudgeTimer > 0f)
                 {
                     float progress = 1f - (nudgeTimer / 0.42f);
-                    pulseRing.enabled = true;
-                    pulseRing.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.02f, 1.38f, progress);
-                    pulseRing.color = new Color(BorderNudge.r, BorderNudge.g, BorderNudge.b, (1f - progress) * 0.78f);
-                }
-                else
-                {
-                    pulseRing.enabled = false;
+                    view.PulseRing.rectTransform.localScale = Vector3.one * Mathf.Lerp(1.02f, 1.38f, progress);
+                    view.PulseRing.color = new Color(BorderNudge.r, BorderNudge.g, BorderNudge.b, (1f - progress) * 0.78f);
                 }
             }
-        }
-
-        private void BuildKeycap(
-            Transform parent,
-            string name,
-            string letter,
-            Vector2 pos,
-            Font font,
-            out RectTransform rootRect,
-            out Image bgImg,
-            out Image borderImg,
-            out Image pulseImg,
-            out Text textLabel)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            rootRect = (RectTransform)go.transform;
-            rootRect.anchorMin = rootRect.anchorMax = new Vector2(0.5f, 0.5f);
-            rootRect.pivot = new Vector2(0.5f, 0.5f);
-            rootRect.anchoredPosition = pos;
-            rootRect.sizeDelta = new Vector2(KeycapSize, KeycapSize);
-
-            // Pulse ring luar (muncul saat pemain menekan tombol yang sama berulang agar mengarah ke tombol lawan)
-            var pulseGo = new GameObject("OppositePulseRing", typeof(RectTransform), typeof(Image));
-            pulseGo.transform.SetParent(go.transform, false);
-            var pulseRect = (RectTransform)pulseGo.transform;
-            pulseRect.anchorMin = Vector2.zero;
-            pulseRect.anchorMax = Vector2.one;
-            pulseRect.offsetMin = new Vector2(-4f, -4f);
-            pulseRect.offsetMax = new Vector2(4f, 4f);
-            pulseImg = pulseGo.GetComponent<Image>();
-            pulseImg.color = new Color(BorderNudge.r, BorderNudge.g, BorderNudge.b, 0f);
-            pulseImg.raycastTarget = false;
-            pulseImg.enabled = false;
-
-            // Bingkai luar tipis ber-kontras tinggi
-            var borderGo = new GameObject("Border", typeof(RectTransform), typeof(Image));
-            borderGo.transform.SetParent(go.transform, false);
-            var borderRect = (RectTransform)borderGo.transform;
-            borderRect.anchorMin = Vector2.zero;
-            borderRect.anchorMax = Vector2.one;
-            borderRect.offsetMin = Vector2.zero;
-            borderRect.offsetMax = Vector2.zero;
-            borderImg = borderGo.GetComponent<Image>();
-            borderImg.color = BorderIdle;
-            borderImg.raycastTarget = false;
-
-            // Isi latar keycap gelap
-            var bgGo = new GameObject("Fill", typeof(RectTransform), typeof(Image));
-            bgGo.transform.SetParent(go.transform, false);
-            var bgRect = (RectTransform)bgGo.transform;
-            bgRect.anchorMin = Vector2.zero;
-            bgRect.anchorMax = Vector2.one;
-            bgRect.offsetMin = new Vector2(2.5f, 2.5f);
-            bgRect.offsetMax = new Vector2(-2.5f, -2.5f);
-            bgImg = bgGo.GetComponent<Image>();
-            bgImg.color = KeyBgIdle;
-            bgImg.raycastTarget = false;
-
-            // Huruf A / D tebal kontras tinggi
-            var txtGo = new GameObject("Letter", typeof(RectTransform), typeof(Text), typeof(Shadow));
-            txtGo.transform.SetParent(go.transform, false);
-            var txtRect = (RectTransform)txtGo.transform;
-            txtRect.anchorMin = Vector2.zero;
-            txtRect.anchorMax = Vector2.one;
-            txtRect.offsetMin = Vector2.zero;
-            txtRect.offsetMax = Vector2.zero;
-            textLabel = txtGo.GetComponent<Text>();
-            textLabel.font = font;
-            textLabel.fontSize = 30;
-            textLabel.fontStyle = FontStyle.Bold;
-            textLabel.alignment = TextAnchor.MiddleCenter;
-            textLabel.color = TextActive;
-            textLabel.text = letter;
-            textLabel.raycastTarget = false;
-            var shadow = txtGo.GetComponent<Shadow>();
-            shadow.effectColor = new Color(0f, 0f, 0f, 0.90f);
-            shadow.effectDistance = new Vector2(1.2f, -1.4f);
-        }
-
-        private void BuildEdgeVignette(Transform parent)
-        {
-            var vigGo = new GameObject("GrappleEdgeVignette", typeof(RectTransform), typeof(Image));
-            vigGo.transform.SetParent(parent, false);
-            vigGo.transform.SetAsFirstSibling();
-            var rect = (RectTransform)vigGo.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-
-            const int size = 128;
-            edgeVignetteTex = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            edgeVignetteTex.wrapMode = TextureWrapMode.Clamp;
-            var pixels = new Color[size * size];
-            for (int y = 0; y < size; y++)
-            {
-                float ny = ((y + 0.5f) / size - 0.5f) * 2f;
-                for (int x = 0; x < size; x++)
-                {
-                    float nx = ((x + 0.5f) / size - 0.5f) * 2f;
-                    float dist = Mathf.Sqrt(nx * nx + ny * ny);
-                    float alpha = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.55f, 1.32f, dist));
-                    pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
-                }
-            }
-            edgeVignetteTex.SetPixels(pixels);
-            edgeVignetteTex.Apply();
-
-            edgeVignetteSprite = Sprite.Create(edgeVignetteTex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
-            edgeVignetteImage = vigGo.GetComponent<Image>();
-            edgeVignetteImage.sprite = edgeVignetteSprite;
-            edgeVignetteImage.color = new Color(0.18f, 0.015f, 0.018f, 0f);
-            edgeVignetteImage.raycastTarget = false;
         }
 
         private void DisposeUiResources()
@@ -496,6 +337,62 @@ namespace NoRainbowAfter.AI
                 Object.Destroy(edgeVignetteTex);
                 edgeVignetteTex = null;
             }
+        }
+
+        // =========================================================================
+        // Helper Pembentuk Elemen RectTransform, Image, & Text uGUI
+        // =========================================================================
+
+        private static RectTransform CreateRect(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax,
+            Vector2 anchoredPos, Vector2 size)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = anchoredPos;
+            rect.sizeDelta = size;
+            return rect;
+        }
+
+        private static void Stretch(RectTransform rect, float padding = 0f)
+        {
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(padding, padding);
+            rect.offsetMax = new Vector2(-padding, -padding);
+        }
+
+        private static Image CreateImage(Transform parent, string name, Color color, Vector2 pos, Vector2 size)
+        {
+            var rect = CreateRect(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, size);
+            var img = rect.gameObject.AddComponent<Image>();
+            img.color = color;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        private static Text CreateLabel(Transform parent, string name, string value, Font font, int size, FontStyle style,
+            Color color, Vector2 pos, Vector2 boxSize, Vector2? shadowDist = null, float shadowAlpha = 0f)
+        {
+            var rect = CreateRect(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), pos, boxSize);
+            var txt = rect.gameObject.AddComponent<Text>();
+            txt.font = font;
+            txt.fontSize = size;
+            txt.fontStyle = style;
+            txt.alignment = TextAnchor.MiddleCenter;
+            txt.color = color;
+            txt.text = value;
+            txt.raycastTarget = false;
+            if (shadowDist.HasValue)
+            {
+                var shadow = rect.gameObject.AddComponent<Shadow>();
+                shadow.effectColor = new Color(0f, 0f, 0f, shadowAlpha);
+                shadow.effectDistance = shadowDist.Value;
+            }
+            return txt;
         }
     }
 }

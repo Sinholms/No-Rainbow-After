@@ -8,8 +8,13 @@ namespace NoRainbowAfter.AI
     /// <summary>
     /// Satu-satunya pintu di ujung lorong pembuka Chapter 3.
     /// Pemain membuka pintu dengan [E] untuk masuk ke ruangan arena basemen; setelah melewati
-    /// ambang pintu, pintu membanting tertutup & terkunci permanen di belakang pemain,
+    /// ambang pintu, pintu membanting tertutup &amp; terkunci permanen di belakang pemain,
     /// lalu memicu event EnteredArena untuk memulai pengejaran monster Chapter 3.
+    ///
+    /// [GRAFIKA KOMPUTER &amp; AUDIO PROSEDURAL]
+    /// - Rotasi lokal engsel DoorHinge diinterpolasi mulus dengan Mathf.MoveTowards saat terbuka/membanting.
+    /// - CreateCreakClip &amp; CreateSlamClip menyintesis efek suara derit pintu dan bantingan logam
+    ///   langsung melalui AudioClip.Create secara prosedural.
     /// </summary>
     public sealed class ChapterThreeEntryDoor : MonoBehaviour, IInteractable
     {

@@ -86,6 +86,11 @@ namespace NoRainbowAfter.Narrative
         internal void ResetChapterForRestart(int chapter)
         {
             // Restart bab membersihkan progres bab yang dimulai ulang, tetapi tidak menghapus clue terkumpul.
+            // Restart Chapter 3 tidak boleh menghapus status pesan Ella dari Chapter 2 (penentu Hidden Ending).
+            if (chapter >= 3)
+            {
+                return;
+            }
             Chapter2Beat = ChapterTwoBeat.None;
             EllaMessageSent = false;
             if (chapter != 1)

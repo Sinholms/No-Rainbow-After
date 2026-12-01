@@ -232,12 +232,7 @@ namespace NoRainbowAfter.AI
             }
 
             // Kenaikan stres berhenti sementara saat pemain di lemari, mengatur napas, atau sedang QTE lepas jeratan.
-            if (player.IsHiding || player.IsBreathing)
-            {
-                return;
-            }
-            var activeShadow = FindAnyObjectByType<ShadowEncounterController>();
-            if (activeShadow != null && activeShadow.State == ShadowEncounterState.Grabbed)
+            if (player.IsHiding || player.IsBreathing || player.IsGrappled)
             {
                 return;
             }

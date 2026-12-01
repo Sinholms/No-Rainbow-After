@@ -10,6 +10,12 @@ namespace NoRainbowAfter.Editor
     /// <summary>
     /// Konfigurasi material PBR basemen, pemetaan ulang model FBX, pembatas kolisi,
     /// serta volume Post-Processing URP pada ChapterThreeArenaBuilder.
+    ///
+    /// [GRAFIKA KOMPUTER]
+    /// - Mengonfigurasi parameter PBR URP/Lit (_BaseColor, _Smoothness, _Metallic, _BumpMap)
+    ///   dan mengaktifkan _EMISSION untuk lampu plafon serta lampu darurat merah.
+    /// - Menyiapkan Volume Post-Processing basemen (Tonemapping ACES, ColorAdjustments dingin,
+    ///   Vignette, dan FilmGrain Medium1).
     /// </summary>
     public static partial class ChapterThreeArenaBuilder
     {

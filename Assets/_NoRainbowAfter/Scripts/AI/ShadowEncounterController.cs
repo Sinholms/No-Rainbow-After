@@ -99,13 +99,10 @@ namespace NoRainbowAfter.AI
         private Vector3 wardrobeSearchTarget;
         private bool wardrobeCuePlayed;
         private FirstPersonCaptureFeedback captureFeedback;
-        private bool grabWillEscape;
 
         private CharacterController monsterController;
         private Action<EncounterResponse> activeResolve;
         private Canvas uiCanvas;
-        private Text fightPromptLabel;
-        private int successfulHits;
         private Image blackoutImage;
 
         private float stateTimer;
@@ -132,7 +129,7 @@ namespace NoRainbowAfter.AI
         public float DamageBorderAlpha => captureFeedback != null ? captureFeedback.DamageAlpha : 0f;
         public bool EscapeUsed => escapeUsed;
         public bool IsStunned => postCaughtGraceTimer > 0f;
-        public int SuccessfulHits => successfulHits;
+        public int SuccessfulHits => 0;
         public float HideElapsedSeconds => hideTimer;
         public float BlackoutAlpha => currentBlackoutAlpha;
         public int CaughtCount { get; private set; }
@@ -314,7 +311,6 @@ namespace NoRainbowAfter.AI
             // Percobaan baru mereset pukulan, hitungan sembunyi, dan jeda setelah tertangkap.
             activeResolve = resolve;
             postCaughtGraceTimer = 0f;
-            successfulHits = 0;
             stateTimer = 0f;
             ResetHideTracking();
             verticalVelocity = 0f;
@@ -341,16 +337,7 @@ namespace NoRainbowAfter.AI
 
         private void LateUpdate()
         {
-            if (!grappleController.IsActive && !grappleController.IsReleasingCamera)
-            {
-                return;
-            }
-            bool suspended = player != null && (player.IsPaused || player.IsInspecting || player.IsUsingLaptop);
-            if (suspended)
-            {
-                return;
-            }
-            grappleController.ApplyCameraMotion(Time.deltaTime);
+            grappleController.ApplyCameraMotion(Time.deltaTime, player);
         }
 
         public void TickEncounter(float deltaTime)

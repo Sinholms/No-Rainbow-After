@@ -86,7 +86,7 @@ namespace NoRainbowAfter.Interaction
                 canvas.enabled = !player.IsPaused;
             }
             bool showWorldUi = !player.IsPaused && !player.IsInspecting && !player.IsUsingLaptop &&
-                               !player.IsBreathing && !player.IsTransitionLocked;
+                               !player.IsBreathing && !player.IsTransitionLocked && !player.IsGrappled;
             reticle.enabled = showWorldUi;
             prompt.enabled = showWorldUi;
 
@@ -147,7 +147,7 @@ namespace NoRainbowAfter.Interaction
         public void Interact()
         {
             if (player.IsPaused || player.IsInspecting || player.IsUsingLaptop ||
-                player.IsBreathing || player.IsHiding || player.IsTransitionLocked || viewCamera == null)
+                player.IsBreathing || player.IsHiding || player.IsTransitionLocked || player.IsGrappled || viewCamera == null)
             {
                 return;
             }

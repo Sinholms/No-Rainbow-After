@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace NoRainbowAfter.AI
 {
     /// <summary>
-    /// Pembuatan dan pembaruan UI overlay encounter (prompt "[Klik Kiri] Lawan"
+    /// Pembuatan dan pembaruan UI overlay encounter (UI grapple QTE A–D bersama
     /// serta lapisan blackout saat pemain tertangkap).
     /// </summary>
     public sealed partial class ShadowEncounterController
@@ -41,12 +41,6 @@ namespace NoRainbowAfter.AI
         private void RefreshUi()
         {
             bool paused = player != null && player.IsPaused;
-            bool inspecting = player != null && player.IsInspecting;
-
-            if (fightPromptLabel != null)
-            {
-                fightPromptLabel.enabled = false;
-            }
 
             if (blackoutImage != null)
             {

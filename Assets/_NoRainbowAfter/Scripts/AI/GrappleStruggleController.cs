@@ -160,6 +160,10 @@ namespace NoRainbowAfter.AI
 
             if (player != null)
             {
+                if (player.IsBreathing)
+                {
+                    player.GetComponent<BreathingMinigame>()?.StopBreathing();
+                }
                 player.SetGrappled(true);
             }
             if (motor != null)

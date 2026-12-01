@@ -7,9 +7,18 @@ namespace NoRainbowAfter.AI
     /// <summary>
     /// Pemunculan monster bayangan beserta rig animasinya, audio detak jantung/langkah/bisikan kejaran,
     /// serta UI penghitung mundur 2 menit samar, grapple QTE, dan calm approach prompt pada ChapterThreeFlow.
+    ///
+    /// [GRAFIKA KOMPUTER &amp; AUDIO PROSEDURAL]
+    /// - ResolveClearMonsterSpawn menguji Physics.OverlapCapsule di titik NavMesh agar monster
+    ///   tidak pernah muncul menembus pilar atau properti arena.
+    /// - StartChaseAudio menyintesis AudioClip detak jantung ganda secara matematis (gelombang sinus
+    ///   termodulasi envelope Gaussian) tanpa file audio eksternal.
     /// </summary>
     public sealed partial class ChapterThreeFlow
     {
+        // =========================================================================
+        // Pemunculan Monster & Resolusi Titik Spawn Bebas Kolisi
+        // =========================================================================
         private void SpawnMonster()
         {
             if (monsterObject != null)

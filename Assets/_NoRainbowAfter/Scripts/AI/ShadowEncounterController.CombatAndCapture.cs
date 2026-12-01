@@ -6,7 +6,7 @@ using UnityEngine;
 namespace NoRainbowAfter.AI
 {
     /// <summary>
-    /// Resolusi perlawanan (Fight 3x), sembunyi berhasil, cengkeraman pertama (Grabbed),
+    /// Resolusi sembunyi berhasil, cengkeraman dengan QTE lepas jeratan A–D (Grabbed),
     /// dan tertangkap dengan pemulihan checkpoint pada ShadowEncounterController.
     /// </summary>
     public sealed partial class ShadowEncounterController
@@ -148,7 +148,6 @@ namespace NoRainbowAfter.AI
         private void BeginCheckpointCaught()
         {
             CaughtCount++;
-            successfulHits = 0;
             placeholderVisual?.SetHitVariant(false);
             stateTimer = 0f;
             caughtRestoredPose = false;

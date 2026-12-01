@@ -1,14 +1,21 @@
+using NoRainbowAfter.Player;
 using UnityEngine;
 
 namespace NoRainbowAfter.AI
 {
     /// <summary>
-    /// Kinematika kamera & game feel horor selama grapple struggle:
+    /// Kinematika kamera &amp; game feel horor selama grapple struggle:
     /// - Transisi masuk halus (0.15–0.25s) ke arah ancaman tanpa mengunci kamera secara kaku mati.
     /// - Sway teredam terus-menerus selama cengkeraman berlangsung.
-    /// - Hentakan kiri/kanan & micro-shake progresif saat pergantian A–D.
+    /// - Hentakan kiri/kanan &amp; micro-shake progresif saat pergantian A–D.
     /// - Tremor halus di tempat saat menekan tombol yang sama berulang.
     /// - Transisi keluar halus saat lepas 100% agar tidak ada lompatan kamera (camera pop).
+    ///
+    /// [GRAFIKA KOMPUTER]
+    /// - Quaternion.Slerp mencondongkan arah pandang ke wajah monster secara halus (bobot 0.78).
+    /// - Redaman eksponensial (1 - exp(-14 * dt)) mengembalikan offset hentakan secara organik.
+    /// - Mathf.SmoothStep menghaluskan bobot transisi masuk dan keluar kamera (anti camera pop).
+    /// - Mathf.PerlinNoise 2D menghasilkan micro-shake progresif saat pergantian A–D.
     /// </summary>
     public sealed partial class GrappleStruggleController
     {
@@ -103,9 +110,13 @@ namespace NoRainbowAfter.AI
         /// Dipanggil pada LateUpdate(). Menangani blend masuk, sway, hentakan A/D, tremor same-key,
         /// serta blend keluar halus setelah pemain berhasil melepaskan diri.
         /// </summary>
-        public void ApplyCameraMotion(float dt)
+        public void ApplyCameraMotion(float dt, FirstPersonPlayer player = null)
         {
-            if (grappleCamera == null)
+            if (grappleCamera == null || (!IsActive && !IsReleasingCamera))
+            {
+                return;
+            }
+            if (player != null && (player.IsPaused || player.IsInspecting || player.IsUsingLaptop || player.IsBreathing || player.IsTransitionLocked))
             {
                 return;
             }
