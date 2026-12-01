@@ -23,10 +23,11 @@ namespace NoRainbowAfter.Player
     /// kamera mengikuti kurva AnimationCurve + Perlin Noise shake, serta URP Vignette &amp; ChromaticAberration.
     ///
     /// [TEKNIS KODING]
-    /// Dipecah menjadi 3 file partial class:
+    /// Dipecah menjadi 4 file partial class:
     /// 1. BreathingMinigame.cs (state siklus napas, SmoothDamp inersia paru, penurunan stres)
-    /// 2. BreathingMinigame.SensoryAndUi.cs (efek kamera, post-processing URP, update shader cincin)
-    /// 3. BreathingMinigame.Audio.cs (audio napas, detak jantung tenang, low-pass ducking ambien)
+    /// 2. BreathingMinigame.Sensory.cs (efek kamera napas &amp; post-processing URP Vignette / ChromaticAberration)
+    /// 3. BreathingMinigame.Ui.cs (konstruksi &amp; pembaruan shader SDF cincin konsentris)
+    /// 4. BreathingMinigame.Audio.cs (audio napas, detak jantung tenang, low-pass ducking ambien)
     /// </summary>
     public sealed partial class BreathingMinigame : MonoBehaviour
     {

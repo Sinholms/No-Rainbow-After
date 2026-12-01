@@ -20,6 +20,10 @@ namespace NoRainbowAfter.UI
     /// </summary>
     public sealed partial class FirstPersonSession : MonoBehaviour
     {
+        // =========================================================================
+        // Palet Kualitas Grafis, Referensi Inspector, & State Sesi
+        // =========================================================================
+
         private static readonly Color QualitySelectedBg = new Color(0.70f, 0.55f, 0.34f, 0.24f);
         private static readonly Color QualityIdleBg = new Color(0f, 0f, 0f, 0f);
         private static readonly Color QualitySelectedText = new Color(0.97f, 0.93f, 0.84f, 1f);
@@ -66,6 +70,10 @@ namespace NoRainbowAfter.UI
 
         public bool IsPaused { get; private set; }
         public QualityPreset CurrentQualityPreset => GraphicsQualityService.CurrentPreset;
+
+        // =========================================================================
+        // Siklus Hidup & Pembaruan HUD Stamina / Shader Scrim Pause
+        // =========================================================================
 
         private void Awake()
         {
@@ -205,6 +213,10 @@ namespace NoRainbowAfter.UI
                 pauseScrimInstance.SetFloat("_StressLevel", stressNorm);
             }
         }
+
+        // =========================================================================
+        // Kontrol Pause, Kembali ke Menu, & Pemulihan Checkpoint
+        // =========================================================================
 
         private void TogglePause() => SetPaused(!IsPaused);
 

@@ -1,122 +1,22 @@
 using UnityEngine;
-using UnityEngine.Rendering;
-using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
 
 namespace NoRainbowAfter.Player
 {
     /// <summary>
-    /// Efek kamera organik, post-processing URP (Vignette + ChromaticAberration),
-    /// serta UI shader cincin napas pada BreathingMinigame.
+    /// Konstruksi dan pembaruan UI shader cincin napas SDF konsentris
+    /// (NoRainbowAfter/UI/BreathingRing), getaran Perlin di luar zona nyaman,
+    /// serta label fase TARIK / TAHAN / HEMBUSKAN pada BreathingMinigame.
     ///
     /// [GRAFIKA KOMPUTER]
     /// - Mengirim parameter _Radius, _Thickness, _Softness, _GlowIntensity, _FogFalloff ke
     ///   shader SDF NoRainbowAfter/UI/BreathingRing agar cincin memancarkan halo lembut.
-    /// - PerlinNoise 2D digunakan untuk micro-shake kamera & getaran cincin saat di luar ritme.
+    /// - Menyediakan fallback tekstur cincin prosedural jika shader tidak termuat.
     /// </summary>
     public sealed partial class BreathingMinigame
     {
         // =========================================================================
-        // Efek Kamera Napas & Volume Post-Processing Dinamis
-        // =========================================================================
-
-        private void UpdateSensoryCamera(float dt, bool holdInhale)
-        {
-            float levelNod = (0.5f - IndicatorValue) * 7.5f;
-            float actionBias = holdInhale ? -2.25f : 2.25f;
-            float desiredPitch = Mathf.Clamp(levelNod + actionBias, -MaxCameraNodDegrees, MaxCameraNodDegrees);
-            CurrentCameraPitchOffset = Mathf.MoveTowards(CurrentCameraPitchOffset, desiredPitch, 18f * dt);
-
-            float lungNorm = Mathf.InverseLerp(0.18f, 0.84f, IndicatorValue);
-            float curveEval = breathCameraCurve != null ? breathCameraCurve.Evaluate(lungNorm) : lungNorm;
-            float targetFov = curveEval * MaxBreathFovBoost;
-            float targetEyeY = curveEval * MaxBreathEyeLift;
-            float smooth = dt > 0f ? 1f - Mathf.Exp(-7f * dt) : 1f;
-            currentFovOffset = Mathf.Lerp(currentFovOffset, targetFov, smooth);
-            currentEyeOffsetY = Mathf.Lerp(currentEyeOffsetY, targetEyeY, smooth);
-
-            float stressNorm = stressBarometer != null ? stressBarometer.NormalizedStress : 0.5f;
-            float targetShake = IsInGreenZone ? 0f : Mathf.Lerp(0.12f, 0.42f, stressNorm);
-            currentMicroShake = Mathf.MoveTowards(currentMicroShake, targetShake, (IsInGreenZone ? 1.4f : 0.9f) * dt);
-
-            Vector2 shakeOffset = Vector2.zero;
-            if (currentMicroShake > 0.001f)
-            {
-                float timeSeed = Time.unscaledTime * 23f;
-                float sx = (Mathf.PerlinNoise(timeSeed, 1.3f) - 0.5f) * 2f * currentMicroShake;
-                float sy = (Mathf.PerlinNoise(4.7f, timeSeed) - 0.5f) * 2f * currentMicroShake;
-                shakeOffset = new Vector2(sx, sy);
-            }
-
-            motor?.SetBreathingCameraEffects(CurrentCameraPitchOffset, currentFovOffset, currentEyeOffsetY, shakeOffset);
-        }
-
-        private void UpdatePostProcessing(float dt)
-        {
-            if (postVolume == null || postProfile == null)
-            {
-                return;
-            }
-            postVolume.weight = 1f;
-
-            float stressNorm = stressBarometer != null ? stressBarometer.NormalizedStress : 0.5f;
-            float zonePenalty = IsInGreenZone
-                ? 0f
-                : Mathf.Clamp01((Mathf.Abs(IndicatorValue - TargetCenter) - GreenZoneHalfWidth) / 0.35f);
-            float targetVignette = IsInGreenZone
-                ? Mathf.Lerp(0.16f, 0.24f, stressNorm)
-                : Mathf.Lerp(0.32f, 0.50f, Mathf.Max(stressNorm, zonePenalty));
-            float targetChromatic = IsInGreenZone
-                ? 0f
-                : Mathf.Lerp(0.12f, 0.36f, Mathf.Max(stressNorm, zonePenalty));
-
-            float smooth = dt > 0f ? 1f - Mathf.Exp(-4.5f * dt) : 1f;
-            currentVignetteIntensity = Mathf.Lerp(currentVignetteIntensity, targetVignette, smooth);
-            currentChromaticIntensity = Mathf.Lerp(currentChromaticIntensity, targetChromatic, smooth);
-
-            if (vignetteOverride != null)
-            {
-                vignetteOverride.intensity.value = currentVignetteIntensity;
-            }
-            if (chromaticOverride != null)
-            {
-                chromaticOverride.intensity.value = currentChromaticIntensity;
-            }
-        }
-
-        private void EnsurePostProcessingVolume()
-        {
-            if (postVolume != null)
-            {
-                return;
-            }
-            var volGo = new GameObject("BreathingSensoryVolume");
-            volGo.transform.SetParent(transform, false);
-            postVolume = volGo.AddComponent<Volume>();
-            postVolume.isGlobal = true;
-            postVolume.priority = 50f;
-            postVolume.weight = 0f;
-
-            postProfile = ScriptableObject.CreateInstance<VolumeProfile>();
-            postProfile.name = "BreathingSensoryProfile_Runtime";
-
-            vignetteOverride = postProfile.Add<Vignette>(true);
-            vignetteOverride.color.overrideState = true;
-            vignetteOverride.color.value = new Color(0.04f, 0.05f, 0.06f, 1f);
-            vignetteOverride.intensity.overrideState = true;
-            vignetteOverride.intensity.value = 0.25f;
-            vignetteOverride.smoothness.overrideState = true;
-            vignetteOverride.smoothness.value = 0.48f;
-
-            chromaticOverride = postProfile.Add<ChromaticAberration>(true);
-            chromaticOverride.intensity.overrideState = true;
-            chromaticOverride.intensity.value = 0f;
-
-            postVolume.sharedProfile = postProfile;
-        }
-
-        // =========================================================================
-        // Pembaruan & Konstruksi Cincin SDF Konsentris (UI Overlay)
+        // Pembaruan Shader Cincin SDF, Jitter Perlin, & Label Fase
         // =========================================================================
 
         private void RefreshUi(float dt)
@@ -131,8 +31,8 @@ namespace NoRainbowAfter.Player
             float targetRadius = Mathf.Lerp(0.10f, 0.23f, Mathf.Clamp01(TargetCenter));
             float playerRadius = Mathf.Lerp(0.10f, 0.23f, Mathf.Clamp01(IndicatorValue));
             float stressNorm = stressBarometer != null ? stressBarometer.NormalizedStress : 0.5f;
-
             float smooth = dt > 0f ? 1f - Mathf.Exp(-7f * dt) : 1f;
+
             Color desiredPlayerColor = IsInGreenZone
                 ? CalmSageTeal
                 : Color.Lerp(PaleWarningOrange, DimMaroon, stressNorm);
@@ -141,6 +41,13 @@ namespace NoRainbowAfter.Player
             float desiredGlow = IsInGreenZone ? 1.42f : 0.48f;
             currentGlowIntensity = Mathf.Lerp(currentGlowIntensity, desiredGlow, smooth);
 
+            UpdateRingVisuals(targetRadius, playerRadius);
+            UpdateRingJitter(stressNorm, smooth);
+            UpdatePhaseCueLabel(dt);
+        }
+
+        private void UpdateRingVisuals(float targetRadius, float playerRadius)
+        {
             if (targetRingMaterial != null)
             {
                 targetRingMaterial.SetFloat("_Radius", targetRadius);
@@ -171,51 +78,61 @@ namespace NoRainbowAfter.Player
                 playerRingRect.sizeDelta = new Vector2(size, size);
                 playerRingImage.color = currentPlayerRingColor;
             }
+        }
 
-            // Getaran Perlin pada cincin Azril bila keluar dari zona nyaman.
-            if (playerRingRect != null)
+        private void UpdateRingJitter(float stressNorm, float smooth)
+        {
+            if (playerRingRect == null)
             {
-                if (IsInGreenZone)
-                {
-                    playerRingRect.anchoredPosition = Vector2.Lerp(playerRingRect.anchoredPosition, Vector2.zero, smooth);
-                }
-                else
-                {
-                    float jitterAmp = Mathf.Lerp(2.5f, 7.5f, stressNorm);
-                    float t = Time.unscaledTime * 28f;
-                    float jx = (Mathf.PerlinNoise(t, 0.5f) - 0.5f) * 2f * jitterAmp;
-                    float jy = (Mathf.PerlinNoise(2.1f, t) - 0.5f) * 2f * jitterAmp;
-                    playerRingRect.anchoredPosition = new Vector2(jx, jy);
-                }
+                return;
+            }
+            if (IsInGreenZone)
+            {
+                playerRingRect.anchoredPosition = Vector2.Lerp(playerRingRect.anchoredPosition, Vector2.zero, smooth);
+                return;
             }
 
+            float jitterAmp = Mathf.Lerp(2.5f, 7.5f, stressNorm);
+            float t = Time.unscaledTime * 28f;
+            float jx = (Mathf.PerlinNoise(t, 0.5f) - 0.5f) * 2f * jitterAmp;
+            float jy = (Mathf.PerlinNoise(2.1f, t) - 0.5f) * 2f * jitterAmp;
+            playerRingRect.anchoredPosition = new Vector2(jx, jy);
+        }
+
+        private void UpdatePhaseCueLabel(float dt)
+        {
             string targetCue = EvaluateCueKeyword();
             if (targetCue != pendingCueText)
             {
                 pendingCueText = targetCue;
             }
-
-            if (phaseLabel != null)
+            if (phaseLabel == null)
             {
-                if (activeCueText != pendingCueText)
-                {
-                    phaseFadeAlpha = Mathf.MoveTowards(phaseFadeAlpha, 0f, 5.5f * dt);
-                    if (phaseFadeAlpha <= 0.01f)
-                    {
-                        activeCueText = pendingCueText;
-                        phaseLabel.text = activeCueText;
-                    }
-                }
-                else
-                {
-                    phaseFadeAlpha = Mathf.MoveTowards(phaseFadeAlpha, 1f, 4.5f * dt);
-                }
-
-                phaseLabel.color = IsInGreenZone
-                    ? new Color(0.76f, 0.93f, 0.89f, phaseFadeAlpha * 0.95f)
-                    : new Color(0.92f, 0.78f, 0.72f, phaseFadeAlpha * 0.90f);
+                return;
             }
+
+            if (activeCueText != pendingCueText)
+            {
+                phaseFadeAlpha = Mathf.MoveTowards(phaseFadeAlpha, 0f, 5.5f * dt);
+                if (phaseFadeAlpha <= 0.01f)
+                {
+                    activeCueText = pendingCueText;
+                    phaseLabel.text = activeCueText;
+                }
+            }
+            else
+            {
+                phaseFadeAlpha = Mathf.MoveTowards(phaseFadeAlpha, 1f, 4.5f * dt);
+            }
+
+            phaseLabel.color = IsInGreenZone
+                ? new Color(0.76f, 0.93f, 0.89f, phaseFadeAlpha * 0.95f)
+                : new Color(0.92f, 0.78f, 0.72f, phaseFadeAlpha * 0.90f);
         }
+
+        // =========================================================================
+        // Konstruksi Kanvas, Material Shader Cincin, & Tekstur Fallback
+        // =========================================================================
 
         private void BuildUi()
         {

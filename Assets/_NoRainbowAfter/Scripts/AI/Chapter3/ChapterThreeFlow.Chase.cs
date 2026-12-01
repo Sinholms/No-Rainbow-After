@@ -48,25 +48,13 @@ namespace NoRainbowAfter.AI
                 new Vector3(monsterPos.x, 0f, monsterPos.z),
                 new Vector3(playerPos.x, 0f, playerPos.z));
 
-            // Cek mekanik Calm Approach (terbuka setelah 2x ketangkap)
+            // Cek mekanik Calm Approach (terbuka setelah 2x ketangkap).
             bool calmApproachActive = !hiding && IsCalmlyFacingMonster(flatDist);
 
-            // Stres naik halus (+2% tiap 4 detik) saat monster berada dekat (< 9m)
-            // dan pemain tidak bersembunyi, tidak tenang, dan tidak sedang atur napas.
-            if (!hiding && !calmApproachActive && (player == null || !player.IsBreathing) && flatDist < ProximityStressRadius)
-            {
-                proximityStressTimer += dt;
-                while (proximityStressTimer >= ProximityStressInterval)
-                {
-                    proximityStressTimer -= ProximityStressInterval;
-                    if (stressBarometer == null) stressBarometer = GetComponent<StressBarometer>();
-                    stressBarometer?.AddStress(ProximityStressAmount);
-                }
-            }
-            else if (hiding || calmApproachActive || flatDist >= ProximityStressRadius)
-            {
-                proximityStressTimer = Mathf.Max(0f, proximityStressTimer - dt * 0.5f);
-            }
+            TickProximityStress(
+                dt,
+                shouldAccumulate: !hiding && !calmApproachActive && (player == null || !player.IsBreathing) && flatDist < ProximityStressRadius,
+                shouldDecay: hiding || calmApproachActive || flatDist >= ProximityStressRadius);
 
             if (!hiding && !calmApproachActive && flatDist <= ApproachTriggerDistance)
             {
@@ -81,58 +69,119 @@ namespace NoRainbowAfter.AI
             if (hiding)
             {
                 if (calmPromptRoot != null) calmPromptRoot.SetActive(false);
-                speed = patrolSpeed;
-                if (arena != null && arena.PatrolWaypoints != null && arena.PatrolWaypoints.Length > 0)
-                {
-                    Transform wp = arena.PatrolWaypoints[patrolIndex % arena.PatrolWaypoints.Length];
-                    targetPos = wp != null ? wp.position : monsterPos;
-                    float wpDist = Vector3.Distance(
-                        new Vector3(monsterPos.x, 0f, monsterPos.z),
-                        new Vector3(targetPos.x, 0f, targetPos.z));
-                    if (wpDist < 1.35f)
-                    {
-                        patrolWaitTimer += dt;
-                        if (patrolWaitTimer >= 1.1f)
-                        {
-                            patrolWaitTimer = 0f;
-                            patrolIndex = (patrolIndex + 1) % arena.PatrolWaypoints.Length;
-                        }
-                        speed = 0f;
-                    }
-                }
-                else
-                {
-                    speed = 0f;
-                }
+                targetPos = ResolvePatrolTarget(monsterPos, dt, out speed);
             }
             else if (calmApproachActive)
             {
-                // Monster melambat seiring langkah tenang Azril, lalu berhenti diam di depan Azril
-                if (flatDist <= CalmAcceptInteractDistance)
+                if (EvaluateCalmApproach(flatDist, out speed))
                 {
-                    speed = 0f;
-                    if (calmPromptRoot != null) calmPromptRoot.SetActive(true);
-
-                    // Tekan [E] untuk berdamai dengan kenyataan -> Good Ending
-                    if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
-                    {
-                        if (calmPromptRoot != null) calmPromptRoot.SetActive(false);
-                        TriggerEnding(FinalChoice.Approach, StoryEnding.Good);
-                        return;
-                    }
+                    return;
                 }
-                else
+            }
+            else if (calmPromptRoot != null)
+            {
+                calmPromptRoot.SetActive(false);
+            }
+
+            Vector3 moveStep = MoveMonsterAlongArena(monsterPos, playerPos, targetPos, speed, calmApproachActive, dt, out Vector3 actualMoved);
+            UpdateProximityAudio(actualMoved.magnitude, dt, calmApproachActive);
+
+            if (monsterVisual != null)
+            {
+                monsterVisual.TickVisual(
+                    ShadowEncounterState.Pursue,
+                    dt,
+                    Mathf.Clamp01(moveStep.magnitude / Mathf.Max(0.1f, chaseSpeed)),
+                    0f,
+                    motor.transform,
+                    hiding);
+                monsterVisual.TickSecondaryMotion(dt);
+            }
+
+            UpdateChaseHeartbeatAudio(dt, calmApproachActive);
+        }
+
+        private void TickProximityStress(float dt, bool shouldAccumulate, bool shouldDecay)
+        {
+            // Stres naik halus (+2% tiap 4 detik) saat monster berada dekat (< 9m)
+            // dan pemain tidak bersembunyi, tidak tenang, dan tidak sedang atur napas.
+            if (shouldAccumulate)
+            {
+                proximityStressTimer += dt;
+                while (proximityStressTimer >= ProximityStressInterval)
+                {
+                    proximityStressTimer -= ProximityStressInterval;
+                    if (stressBarometer == null) stressBarometer = GetComponent<StressBarometer>();
+                    stressBarometer?.AddStress(ProximityStressAmount);
+                }
+            }
+            else if (shouldDecay)
+            {
+                proximityStressTimer = Mathf.Max(0f, proximityStressTimer - dt * 0.5f);
+            }
+        }
+
+        private Vector3 ResolvePatrolTarget(Vector3 monsterPos, float dt, out float speed)
+        {
+            if (arena == null || arena.PatrolWaypoints == null || arena.PatrolWaypoints.Length == 0)
+            {
+                speed = 0f;
+                return monsterPos;
+            }
+
+            speed = patrolSpeed;
+            Transform wp = arena.PatrolWaypoints[patrolIndex % arena.PatrolWaypoints.Length];
+            Vector3 targetPos = wp != null ? wp.position : monsterPos;
+            float wpDist = Vector3.Distance(
+                new Vector3(monsterPos.x, 0f, monsterPos.z),
+                new Vector3(targetPos.x, 0f, targetPos.z));
+
+            if (wpDist < 1.35f)
+            {
+                patrolWaitTimer += dt;
+                if (patrolWaitTimer >= 1.1f)
+                {
+                    patrolWaitTimer = 0f;
+                    patrolIndex = (patrolIndex + 1) % arena.PatrolWaypoints.Length;
+                }
+                speed = 0f;
+            }
+            return targetPos;
+        }
+
+        private bool EvaluateCalmApproach(float flatDist, out float speed)
+        {
+            // Monster melambat seiring langkah tenang Azril, lalu berhenti diam di depan Azril.
+            if (flatDist <= CalmAcceptInteractDistance)
+            {
+                speed = 0f;
+                if (calmPromptRoot != null) calmPromptRoot.SetActive(true);
+
+                // Tekan [E] untuk berdamai dengan kenyataan -> Good Ending.
+                if (Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
                 {
                     if (calmPromptRoot != null) calmPromptRoot.SetActive(false);
-                    float slowFactor = Mathf.InverseLerp(CalmAcceptInteractDistance, CalmApproachDetectDistance, flatDist);
-                    speed = chaseSpeed * Mathf.Lerp(0.15f, 0.55f, slowFactor);
+                    TriggerEnding(FinalChoice.Approach, StoryEnding.Good);
+                    return true;
                 }
-            }
-            else
-            {
-                if (calmPromptRoot != null) calmPromptRoot.SetActive(false);
+                return false;
             }
 
+            if (calmPromptRoot != null) calmPromptRoot.SetActive(false);
+            float slowFactor = Mathf.InverseLerp(CalmAcceptInteractDistance, CalmApproachDetectDistance, flatDist);
+            speed = chaseSpeed * Mathf.Lerp(0.15f, 0.55f, slowFactor);
+            return false;
+        }
+
+        private Vector3 MoveMonsterAlongArena(
+            Vector3 monsterPos,
+            Vector3 playerPos,
+            Vector3 targetPos,
+            float speed,
+            bool calmApproachActive,
+            float dt,
+            out Vector3 actualMoved)
+        {
             Vector3 moveStep = Vector3.zero;
             if (speed > 0f && dt > 0f)
             {
@@ -149,7 +198,7 @@ namespace NoRainbowAfter.AI
             }
             else if (calmApproachActive)
             {
-                // Monster berdiri diam menatap Azril dengan tenang
+                // Monster berdiri diam menatap Azril dengan tenang.
                 Vector3 toPlayer = new Vector3(playerPos.x - monsterPos.x, 0f, playerPos.z - monsterPos.z);
                 if (toPlayer.sqrMagnitude > 0.0025f)
                 {
@@ -168,44 +217,34 @@ namespace NoRainbowAfter.AI
 
             Vector3 beforeMove = monsterObject.transform.position;
             monsterController.Move((moveStep + Vector3.up * monsterVerticalVelocity) * dt);
-            Vector3 actualMoved = monsterObject.transform.position - beforeMove;
+            actualMoved = monsterObject.transform.position - beforeMove;
             actualMoved.y = 0f;
-
-            UpdateProximityAudio(actualMoved.magnitude, dt, calmApproachActive);
-
-            if (monsterVisual != null)
-            {
-                monsterVisual.TickVisual(
-                    ShadowEncounterState.Pursue,
-                    dt,
-                    Mathf.Clamp01(moveStep.magnitude / Mathf.Max(0.1f, chaseSpeed)),
-                    0f,
-                    motor.transform,
-                    hiding);
-                monsterVisual.TickSecondaryMotion(dt);
-            }
-
-            if (chaseAudio != null && motor != null)
-            {
-                if (calmApproachActive)
-                {
-                    // Detak jantung panik perlahan mereda saat Azril berjalan tenang
-                    chaseAudio.volume = Mathf.MoveTowards(chaseAudio.volume, 0.04f, 0.25f * dt);
-                    chaseAudio.pitch = Mathf.MoveTowards(chaseAudio.pitch, 0.82f, 0.25f * dt);
-                }
-                else
-                {
-                    float d = Vector3.Distance(monsterObject.transform.position, motor.transform.position);
-                    float proximity = 1f - Mathf.InverseLerp(2f, 24f, d);
-                    chaseAudio.volume = Mathf.Lerp(0.10f, 0.36f, proximity);
-                    chaseAudio.pitch = Mathf.Lerp(0.88f, 1.24f, proximity);
-                }
-            }
+            return moveStep;
         }
 
         // =========================================================================
-        // Audio Kedekatan & Navigasi Lintasan NavMesh Arena
+        // Audio Kedekatan, Detak Jantung, & Navigasi Lintasan NavMesh Arena
         // =========================================================================
+
+        private void UpdateChaseHeartbeatAudio(float dt, bool calmApproachActive)
+        {
+            if (chaseAudio == null || motor == null)
+            {
+                return;
+            }
+            if (calmApproachActive)
+            {
+                // Detak jantung panik perlahan mereda saat Azril berjalan tenang.
+                chaseAudio.volume = Mathf.MoveTowards(chaseAudio.volume, 0.04f, 0.25f * dt);
+                chaseAudio.pitch = Mathf.MoveTowards(chaseAudio.pitch, 0.82f, 0.25f * dt);
+                return;
+            }
+
+            float d = Vector3.Distance(monsterObject.transform.position, motor.transform.position);
+            float proximity = 1f - Mathf.InverseLerp(2f, 24f, d);
+            chaseAudio.volume = Mathf.Lerp(0.10f, 0.36f, proximity);
+            chaseAudio.pitch = Mathf.Lerp(0.88f, 1.24f, proximity);
+        }
 
         private void UpdateProximityAudio(float movedDistance, float dt, bool calmApproachActive = false)
         {
@@ -239,6 +278,7 @@ namespace NoRainbowAfter.AI
 
         private Vector3 NavigateOnArena(Vector3 from, Vector3 to)
         {
+            arenaNavPath ??= new NavMeshPath();
             if (NavMesh.SamplePosition(from, out NavMeshHit hitFrom, 2.5f, NavMesh.AllAreas) &&
                 NavMesh.SamplePosition(to, out NavMeshHit hitTo, 2.5f, NavMesh.AllAreas))
             {

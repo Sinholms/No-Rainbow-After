@@ -12,6 +12,10 @@ namespace NoRainbowAfter.UI
     /// </summary>
     public sealed partial class FirstPersonSession
     {
+        // =========================================================================
+        // Status Mental / Bab di Menu Pause & Label Pengaturan
+        // =========================================================================
+
         private void OnStressChanged(float _)
         {
             if (IsPaused)
@@ -88,6 +92,10 @@ namespace NoRainbowAfter.UI
                     return "Chapter 1 - Tidak Mungkin";
             }
         }
+
+        // =========================================================================
+        // Pengaturan Pandang, Volume, Kualitas Grafis, & CircularViewMask
+        // =========================================================================
 
         private void ApplySettings()
         {

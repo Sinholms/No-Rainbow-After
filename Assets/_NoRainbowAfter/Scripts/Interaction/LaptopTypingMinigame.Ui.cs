@@ -10,6 +10,10 @@ namespace NoRainbowAfter.Interaction
     /// </summary>
     public sealed partial class LaptopTypingMinigame
     {
+        // =========================================================================
+        // Pembaruan Layar & Pewarnaan Karakter Rich Text (Gaya Monkeytype)
+        // =========================================================================
+
         private void RefreshUi()
         {
             if (panelRoot != null) panelRoot.SetActive(IsActive);
@@ -79,6 +83,10 @@ namespace NoRainbowAfter.Interaction
             }
             return sb.ToString();
         }
+
+        // =========================================================================
+        // Konstruksi Kanvas, Bilah Waktu, & Helper Elemen uGUI
+        // =========================================================================
 
         private void BuildUi()
         {

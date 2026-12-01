@@ -103,6 +103,10 @@ namespace NoRainbowAfter.AI
     /// </summary>
     public sealed partial class GrappleStruggleController
     {
+        // =========================================================================
+        // Konstanta Dialog & State QTE Pergantian A–D
+        // =========================================================================
+
         private static readonly (string id, string text, string audio)[] AzrilStruggleCues =
         {
             ("GRAPPLE-01", "Agh!! Lepaskan aku!", "c3_grapple_01"),
@@ -130,6 +134,10 @@ namespace NoRainbowAfter.AI
         public float TimeRemaining => struggleTimeRemaining;
         public float Elapsed => grappleElapsed;
         public GrappleKey RecommendedKey => recommendedKey;
+
+        // =========================================================================
+        // Siklus Mulai, Tick QTE, & Selesai Grapple
+        // =========================================================================
 
         public void Configure(GrappleStruggleSettings newSettings)
         {
@@ -261,6 +269,10 @@ namespace NoRainbowAfter.AI
             ResetCameraImmediate();
             DisposeUiResources();
         }
+
+        // =========================================================================
+        // Pembacaan Input A–D, Penilaian Progres, & Cue Dialog
+        // =========================================================================
 
         private GrappleKey ReadStruggleInput()
         {

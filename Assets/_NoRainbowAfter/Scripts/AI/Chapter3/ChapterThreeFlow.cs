@@ -16,11 +16,12 @@ namespace NoRainbowAfter.AI
     /// serta penyelesaian Hide/Survive (Bad atau Hidden Ending berdasarkan pesan Ella).
     ///
     /// [TEKNIS KODING]
-    /// Dipecah menjadi 4 file partial class:
+    /// Dipecah menjadi 5 file partial class:
     /// 1. ChapterThreeFlow.cs (konfigurasi, siklus hidup, autostart &amp; transisi masuk arena, TickChase, TriggerEnding)
     /// 2. ChapterThreeFlow.Chase.cs (AI kejaran/patroli NavMesh, stres jarak dekat, audio langkah &amp; bisikan)
     /// 3. ChapterThreeFlow.GrappleAndCalm.cs (grapple struggle QTE A–D, stun dorongan, &amp; pendekatan tenang Calm Approach)
-    /// 4. ChapterThreeFlow.Setup.cs (spawn monster, resolusi titik spawn bebas kolisi, audio detak prosedural, &amp; UI timer/calm)
+    /// 4. ChapterThreeFlow.Setup.cs (spawn monster, resolusi titik spawn bebas kolisi, &amp; audio detak prosedural)
+    /// 5. ChapterThreeFlow.Ui.cs (UI penghitung mundur 2 menit samar, grapple QTE, &amp; calm approach prompt)
     /// </summary>
     public sealed partial class ChapterThreeFlow : MonoBehaviour
     {
@@ -70,7 +71,7 @@ namespace NoRainbowAfter.AI
         private GameObject monsterObject;
         private CharacterController monsterController;
         private ShadowPlaceholderVisual monsterVisual;
-        private readonly NavMeshPath arenaNavPath = new NavMeshPath();
+        private NavMeshPath arenaNavPath;
         private float monsterVerticalVelocity;
         private int patrolIndex;
         private float patrolWaitTimer;
@@ -115,6 +116,7 @@ namespace NoRainbowAfter.AI
 
         private void Awake()
         {
+            arenaNavPath = new NavMeshPath();
             player = GetComponent<FirstPersonPlayer>();
             motor = GetComponent<FirstPersonMotor>();
             director = GetComponent<ChapterDirector>();
@@ -276,7 +278,10 @@ namespace NoRainbowAfter.AI
                 arena.EntryDoor.EnteredArena -= OnArenaEntered;
                 arena.EntryDoor.EnteredArena += OnArenaEntered;
                 if (faintTimerLabel != null) faintTimerLabel.enabled = false;
-                Complete("C3-CORRIDOR", "Azril", "Lorong apa ini...? Cuma ada satu pintu di depan.", "c3_corridor", 4f);
+                GetComponent<SubtitlePlaceholder>()?.ClearQueuedCues();
+                Complete("C3-ARRIVAL-01", "Azril", "Tunggu... kenapa aku bisa di sini? Bukannya tadi aku naik bus?", "c3_arrival_01", 3.6f);
+                Complete("C3-ARRIVAL-02", "Azril", "Kenapa semuanya jadi gelap dan sunyi begini...", "c3_arrival_02", 3.2f);
+                Complete("C3-CORRIDOR", "Azril", "Lorong apa ini...? Cuma ada satu pintu di depan.", "c3_corridor", 3.6f);
             }
             else
             {
@@ -309,6 +314,7 @@ namespace NoRainbowAfter.AI
                 RefreshTimerUi();
             }
             StartChaseAudio();
+            GetComponent<SubtitlePlaceholder>()?.ClearQueuedCues();
             Complete("C3-01", "Azril", "Pintunya terkunci... Tempat apa lagi ini?!", "c3_start", 4f);
         }
 
@@ -342,18 +348,7 @@ namespace NoRainbowAfter.AI
             }
 
             bool paused = player != null && (player.IsPaused || player.IsTransitionLocked);
-            arena?.SetAudioPaused(paused);
-            if (timerCanvas != null) timerCanvas.enabled = !paused;
-            if (chaseAudio != null)
-            {
-                if (paused && chaseAudio.isPlaying) chaseAudio.Pause();
-                else if (!paused && chaseStarted && !chaseAudio.isPlaying) chaseAudio.UnPause();
-            }
-            if (whisperSource != null && whisperClip != null)
-            {
-                if (paused && whisperSource.isPlaying) whisperSource.Pause();
-                else if (!paused && chaseStarted && !whisperSource.isPlaying) whisperSource.UnPause();
-            }
+            SyncPauseAndAudio(paused);
             if (paused)
             {
                 return;
@@ -394,6 +389,22 @@ namespace NoRainbowAfter.AI
             }
 
             UpdateMonsterChase(dt);
+        }
+
+        private void SyncPauseAndAudio(bool paused)
+        {
+            arena?.SetAudioPaused(paused);
+            if (timerCanvas != null) timerCanvas.enabled = !paused;
+            if (chaseAudio != null)
+            {
+                if (paused && chaseAudio.isPlaying) chaseAudio.Pause();
+                else if (!paused && chaseStarted && !chaseAudio.isPlaying) chaseAudio.UnPause();
+            }
+            if (whisperSource != null && whisperClip != null)
+            {
+                if (paused && whisperSource.isPlaying) whisperSource.Pause();
+                else if (!paused && chaseStarted && !whisperSource.isPlaying) whisperSource.UnPause();
+            }
         }
 
         private void Complete(string id, string speaker, string text, string audio, float duration = 4f)

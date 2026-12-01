@@ -8,6 +8,10 @@ namespace NoRainbowAfter.Player
     /// </summary>
     public sealed partial class FirstPersonMotor
     {
+        // =========================================================================
+        // Pengaturan Pandang & Efek Kamera Akibat Stres
+        // =========================================================================
+
         public void SetViewSettings(float sensitivity, float fov)
         {
             mouseSensitivity = Mathf.Clamp(sensitivity, 0.01f, 0.3f);
@@ -94,6 +98,10 @@ namespace NoRainbowAfter.Player
             ApplyViewRotation();
             if (controller != null && viewCamera != null) UpdateEyeHeight();
         }
+
+        // =========================================================================
+        // Sinkronisasi Kamera Latihan Napas, FOV, & Tinggi Mata
+        // =========================================================================
 
         public void SetBreathingPitchOffset(float pitchOffsetDegrees)
         {
