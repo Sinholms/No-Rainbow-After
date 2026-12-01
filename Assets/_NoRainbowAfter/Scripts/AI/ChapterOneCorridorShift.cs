@@ -168,7 +168,7 @@ namespace NoRainbowAfter.AI
                 {
                     objectives.SetChapterGuidance(
                         "Lolos dari bayangan",
-                        "Cari lemari (E) untuk bersembunyi & atur napas [TAB], atau klik kiri saat bayangan dekat untuk melawan.");
+                        "Cari lemari (E) untuk bersembunyi & atur napas [TAB]. Jika tertangkap, tekan [A] dan [D] bergantian untuk lepas.");
                 }
                 else
                 {
@@ -231,8 +231,8 @@ namespace NoRainbowAfter.AI
                 stressBarometer = GetComponent<StressBarometer>();
             }
 
-            // Kenaikan stres berhenti sementara saat pemain di lemari atau sedang mengatur napas.
-            if (player.IsHiding || player.IsBreathing)
+            // Kenaikan stres berhenti sementara saat pemain di lemari, mengatur napas, atau sedang QTE lepas jeratan.
+            if (player.IsHiding || player.IsBreathing || player.IsGrappled)
             {
                 return;
             }

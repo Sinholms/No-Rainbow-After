@@ -53,10 +53,12 @@ namespace NoRainbowAfter.AI
 
             int chapter = !director.ChapterOneFinished && corridor != null && corridor.OwnsPlayer
                 ? 1
-                : director.State.Chapter2Beat >= ChapterTwoBeat.StreetEntered &&
-                  director.State.Chapter2Beat < ChapterTwoBeat.BoardedBus
-                    ? 2
-                    : 0;
+                : director.State.ActiveChapter == "Chapter3"
+                    ? 3
+                    : director.State.Chapter2Beat >= ChapterTwoBeat.StreetEntered &&
+                      director.State.Chapter2Beat < ChapterTwoBeat.BoardedBus
+                        ? 2
+                        : 0;
             if (chapter == 0)
             {
                 return;

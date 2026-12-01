@@ -206,7 +206,7 @@ namespace NoRainbowAfter.Player
             {
                 return false;
             }
-            if (player != null && (player.IsPaused || player.IsInspecting || player.IsUsingLaptop || player.IsTransitionLocked || player.LaptopClosedFrame == Time.frameCount))
+            if (player != null && (player.IsPaused || player.IsInspecting || player.IsUsingLaptop || player.IsTransitionLocked || player.IsGrappled || player.LaptopClosedFrame == Time.frameCount))
             {
                 return false;
             }

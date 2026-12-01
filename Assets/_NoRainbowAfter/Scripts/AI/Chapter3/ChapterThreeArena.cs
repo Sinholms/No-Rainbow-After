@@ -19,15 +19,18 @@ namespace NoRainbowAfter.AI
         public NavMeshData Navigation;
         public Transform PlayerSpawn;
         public Transform MonsterSpawn;
+        public ChapterThreeEntryDoor EntryDoor;
         public Transform[] PatrolWaypoints;
         public Light[] FlickerLights;
         public Renderer[] FlickerEmissives;
+        public Light[] HazardLights;
         public float ArenaHalfExtent = 23.5f;
 
         private NavMeshDataInstance navInstance;
         private AudioSource humAudio;
         private AudioClip humClip;
         private float[] baseIntensities;
+        private float[] baseHazardIntensities;
         private float[] nextToggle;
         private bool[] lightOn;
         private MaterialPropertyBlock emissiveBlock;
@@ -64,6 +67,7 @@ namespace NoRainbowAfter.AI
                 return false;
             }
             Stage();
+            EntryDoor?.ResetDoor();
             Vector3 spawnPos = PlayerSpawn != null ? PlayerSpawn.position : transform.position + Vector3.up * 0.08f;
             Quaternion spawnRot = PlayerSpawn != null ? PlayerSpawn.rotation : Quaternion.identity;
             if (!target.TryRestorePose(spawnPos, spawnRot))
@@ -106,11 +110,28 @@ namespace NoRainbowAfter.AI
 
         private void Update()
         {
-            if (!IsEntered || FlickerLights == null)
+            if (!IsEntered)
             {
                 return;
             }
             float now = Time.time;
+
+            if (HazardLights != null && baseHazardIntensities != null)
+            {
+                bool hazardOn = (now % 1.30f) < 0.52f;
+                for (int i = 0; i < HazardLights.Length && i < baseHazardIntensities.Length; i++)
+                {
+                    if (HazardLights[i] != null)
+                    {
+                        HazardLights[i].intensity = hazardOn ? baseHazardIntensities[i] : 0.04f;
+                    }
+                }
+            }
+
+            if (FlickerLights == null)
+            {
+                return;
+            }
             for (int i = 0; i < FlickerLights.Length; i++)
             {
                 Light l = FlickerLights[i];
@@ -143,6 +164,15 @@ namespace NoRainbowAfter.AI
 
         private void InitFlicker()
         {
+            if (HazardLights != null && baseHazardIntensities == null)
+            {
+                baseHazardIntensities = new float[HazardLights.Length];
+                for (int i = 0; i < HazardLights.Length; i++)
+                {
+                    baseHazardIntensities[i] = HazardLights[i] != null ? HazardLights[i].intensity : 0f;
+                }
+            }
+
             if (FlickerLights == null || baseIntensities != null)
             {
                 return;

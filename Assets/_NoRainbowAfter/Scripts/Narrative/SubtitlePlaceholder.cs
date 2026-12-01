@@ -170,7 +170,7 @@ namespace NoRainbowAfter.Narrative
             var panelRect = (RectTransform)subtitleRoot.transform;
             panelRect.anchorMin = panelRect.anchorMax = new Vector2(.5f, 0f);
             panelRect.pivot = new Vector2(.5f, 0f);
-            panelRect.anchoredPosition = new Vector2(0f, 290f);
+            panelRect.anchoredPosition = new Vector2(0f, 36f);
             panelRect.sizeDelta = new Vector2(1420f, 140f);
 
             var panel = subtitleRoot.GetComponent<Image>();

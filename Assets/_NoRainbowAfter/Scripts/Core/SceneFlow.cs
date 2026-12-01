@@ -12,7 +12,6 @@ namespace NoRainbowAfter.Core
         MainMenu,
         Prologue,
         Credits,
-        FirstPersonTest,
         Chapter1,
         Chapter2,
         Chapter3

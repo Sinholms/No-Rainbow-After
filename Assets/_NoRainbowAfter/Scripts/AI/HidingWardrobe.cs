@@ -42,9 +42,11 @@ namespace NoRainbowAfter.AI
             }
 
             // Catat apakah Shadow melihat Azril di depan lemari sebelum memindahkannya ke dalam.
+            // Monster yang sedang stun setelah lepas jeratan tidak dianggap melihat pemain masuk.
             var monster = FindAnyObjectByType<ShadowEncounterController>();
             bool spotted = monster != null &&
                            monster.State == ShadowEncounterState.Pursue &&
+                           !monster.IsStunned &&
                            Vector3.Distance(monster.transform.position, motor.transform.position) < 3.1f &&
                            ShadowVisibility.HasAnyClearSightlineToPlayer(
                                monster.transform.position + Vector3.up * 1.6f,

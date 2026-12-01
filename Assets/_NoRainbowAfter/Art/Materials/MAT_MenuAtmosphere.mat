@@ -31,6 +31,7 @@ Material:
     m_Floats:
     - _Aspect: 1.7778
     - _ColorMask: 15
+    - _ScrimStrength: 0.92
     - _Stencil: 0
     - _StencilComp: 8
     - _StencilOp: 0
