@@ -8783,6 +8783,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8ab5a2b682d1e4745ae403a230f27344, type: 3}
   m_Name: 
   m_EditorClassIdentifier: NoRainbowAfter.AI::NoRainbowAfter.AI.EndingPresentationController
+  goodEndingBackground: {fileID: 6266176060360064, guid: af414fd075660d14982fc9a1f3a2e828, type: 3}
+  badEndingBackground: {fileID: 8757098914875501893, guid: c63685bf64469d543988791688297d8f, type: 3}
+  hiddenEndingBackground: {fileID: 2545779934182465545, guid: e2c43140f1de3ea4696a3d19cacc6d12, type: 3}
+  darkOverlayOpacity: 0.45
 --- !u!114 &1892767521
 MonoBehaviour:
   m_ObjectHideFlags: 0
